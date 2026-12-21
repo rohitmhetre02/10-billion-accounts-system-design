@@ -1,0 +1,45 @@
+{
+  "name": "accountcheck-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "nodemon --exec tsx src/server.js",
+    "start": "tsx src/server.js",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "test:availability": "tsx --test test/usernameAvailability.test.js test/emailAvailability.test.js",
+    "test:auth": "tsx --test test/authentication.test.js",
+    "test:security": "tsx --test test/logout.test.js test/originProtection.test.js",
+    "test:concurrency": "tsx --test test/registrationConcurrency.test.js test/authenticationConcurrency.test.js",
+    "test:cache": "tsx --test test/availabilityCache.test.js test/health.test.js",
+    "test:reliability": "tsx --test test/registrationReliability.test.js test/availabilityCache.test.js test/health.test.js test/authentication.test.js test/rateLimit.test.js",
+    "benchmark": "tsx scripts/performance-benchmark.js",
+    "test": "tsx --test test/usernameAvailability.test.js test/emailAvailability.test.js test/registration.test.js test/registrationConcurrency.test.js test/authenticationConcurrency.test.js test/registrationReliability.test.js test/availabilityCache.test.js test/health.test.js test/authentication.test.js test/rateLimit.test.js test/logout.test.js test/originProtection.test.js",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.3",
+    "redis": "^6.4.0",
+    "tsx": "^4.20.6",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "autocannon": "^9.0.0",
+    "nodemon": "^3.1.10",
+    "prisma": "^7.10.1"
+  }
+}

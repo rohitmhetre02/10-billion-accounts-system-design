@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "cockroachdb"
+}
+
+model Account {
+  id                String   @id @default(uuid()) @db.Uuid
+  fullName          String   @db.String(100)
+  username          String   @db.String(30)
+  normalizedUsername String  @unique @db.String(30)
+  email             String   @db.String(254)
+  normalizedEmail   String   @unique @db.String(254)
+  passwordHash      String   @db.String(255)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("accounts")
+}
