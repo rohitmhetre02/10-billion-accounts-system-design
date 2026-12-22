@@ -9,6 +9,19 @@ function originError() {
   return error;
 }
 
+function logOriginRejection(req, reason, parsedAllowedOrigin) {
+  console.warn('Request origin rejected', {
+    method: req.method,
+    path: req.path,
+    origin: req.get('origin') ?? null,
+    secFetchSite: req.get('sec-fetch-site') ?? null,
+    host: req.get('host') ?? null,
+    configuredFrontendUrl: env.FRONTEND_URL,
+    parsedAllowedOrigin,
+    reason,
+  });
+}
+
 /**
  * Browsers attach Origin to state-changing fetch/form requests. Require that
  * browser origin to match the configured frontend exactly. Requests with no
@@ -21,13 +34,16 @@ export function validateRequestOrigin(req, _res, next) {
     return;
   }
 
+  const allowedOrigin = new URL(env.FRONTEND_URL).origin;
   if (req.get('sec-fetch-site')?.toLowerCase() === 'cross-site') {
+    logOriginRejection(req, 'fetch_metadata', allowedOrigin);
     next(originError());
     return;
   }
 
   const origin = req.get('origin');
-  if (origin && origin !== new URL(env.FRONTEND_URL).origin) {
+  if (origin && origin !== allowedOrigin) {
+    logOriginRejection(req, 'origin_mismatch', allowedOrigin);
     next(originError());
     return;
   }
