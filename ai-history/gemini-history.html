@@ -1,0 +1,4965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AccountCheck — Conversation History Export</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --emerald-soft: #ecfdf5;
+      --emerald-text: #047857;
+      --emerald-border: #a7f3d0;
+      --amber-soft: #fffbeb;
+      --amber-text: #92400e;
+      --amber-border: #fde68a;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--indigo);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      color: var(--text);
+      width: 220px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: #cbd5e1;
+    }
+
+    .layout {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 84px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      max-height: calc(100vh - 108px);
+      overflow-y: auto;
+    }
+
+    .sidebar h2 {
+      margin: 0 0 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .toc-list li a {
+      display: block;
+      padding: 5px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .toc-list li.toc-primary a {
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 6px;
+    }
+
+    .toc-list li.toc-sub a {
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .toc-list li a:hover {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .notice {
+      margin-top: 16px;
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+
+    .message-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .message-card.user-card {
+      border-left: 4px solid var(--indigo);
+    }
+
+    .message-card.assistant-card {
+      border-left: 4px solid #059669;
+    }
+
+    .message-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 20px;
+      background: #fcfdff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .role-user {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: var(--indigo-border);
+    }
+
+    .role-assistant {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border-color: var(--emerald-border);
+    }
+
+    .role-action {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .timestamp {
+      font-size: 12px;
+      color: var(--text-soft);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .message-body {
+      padding: 20px;
+    }
+
+    .verbatim-text {
+      margin: 0;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    .mono-log {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .batch-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .batch-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .batch-header h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .batch-meta {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .batch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .code-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .code-card[open] {
+      border-color: #cbd5e1;
+    }
+
+    .code-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      user-select: none;
+    }
+
+    .code-summary::-webkit-details-marker { display: none; }
+
+    .code-summary:hover {
+      background: #e9eff7;
+    }
+
+    .code-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .lang-pill {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid var(--indigo-border);
+      flex-shrink: 0;
+    }
+
+    .file-path {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .code-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-soft);
+      flex-shrink: 0;
+    }
+
+    .chevron {
+      font-size: 12px;
+      transition: transform 0.15s ease;
+    }
+
+    .code-card[open] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .code-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+
+    .toolbar-label {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .copy-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #475569;
+    }
+
+    .code-pre {
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-soft);
+      padding: 16px 0 8px;
+    }
+
+    .hidden-by-filter {
+      display: none !important;
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+        max-height: none;
+      }
+    }
+
+    @media print {
+      .topbar, .sidebar, .copy-btn {
+        display: none !important;
+      }
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 0;
+      }
+      .code-pre, .mono-log {
+        background: #f8fafc;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    }
+  </style><style id="accountcheck-shared-ui">
+:root{color-scheme:light;--paper:#fff;--wash:#f3f6fa;--ink:#19283d;--muted:#637288;--line:#dce4ee;--accent:#245e9a;--accent-soft:#eaf2fc;--green:#187665;--bg:var(--wash);--surface:var(--paper);--surface-subtle:#f5f7fa;--border:var(--line);--text:var(--ink);--text-muted:var(--muted);--text-soft:var(--muted);--indigo:var(--accent);--indigo-soft:var(--accent-soft);--indigo-border:#d1e0f1;--emerald-text:var(--green);--emerald-soft:#e9f7f3;--emerald-border:#cae8df;--code-bg:#f3f6fa;--code-text:#20324b;--radius:12px;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:86px}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.68 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.ac-nav{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:1px solid var(--line)}
+.ac-nav-inner{max-width:1440px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:64px}
+.ac-brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:750;letter-spacing:-.02em;white-space:nowrap}
+.ac-mark{width:33px;height:33px;display:grid;place-items:center;border-radius:8px;background:#183957;color:white;font-size:14px;font-weight:750}
+.ac-nav-links{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ac-nav-links a{display:inline-block;padding:7px 12px;text-decoration:none;border-radius:7px;color:var(--muted);font-size:13px;font-weight:650;line-height:1.5}
+.ac-nav-links a:hover,.ac-nav-links a[aria-current=page]{background:var(--accent-soft);color:var(--accent)}
+.layout{max-width:1440px;margin:0 auto;padding:24px 24px 54px;display:grid;grid-template-columns:305px minmax(0,1fr);gap:25px;align-items:start}
+.sidebar{position:sticky;top:86px;align-self:start;max-height:calc(100dvh - 108px);overflow:auto;scrollbar-width:thin;background:white;border:1px solid var(--line);padding:17px;border-radius:12px;box-shadow:none}
+.sidebar h2{font-size:12px;line-height:1.35;margin:0 0 14px;text-transform:uppercase;letter-spacing:.08em;font-weight:750;color:var(--muted)}
+.sidebar a{overflow-wrap:anywhere}.sidebar .toc-list a,.sidebar .index>.nav-item>a{display:block;border-radius:7px;color:#34455a;padding:8px 8px;font-size:13px;line-height:1.45;text-decoration:none}
+.sidebar .index>.nav-item>a{display:flex;align-items:baseline;gap:7px}.sidebar a:hover,.sidebar a.current{background:var(--accent-soft);color:var(--accent)}.sidebar .toc-list li.toc-sub a{padding-left:18px;font-size:12.5px;color:var(--muted)}
+.sidebar .toc-list li.toc-primary a{font-size:13px;font-weight:700;margin-top:4px}.sidebar .search,.sidebar .search-input{width:100%;border:1px solid #bdcbd9;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;background:white;color:var(--ink)}
+.controls,.sidebar .controls{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 14px;align-items:center}.sidebar .search-input{flex:1 0 100%}
+button,.btn,.copy-btn{border:1px solid var(--line);background:white;color:#284e75;padding:6px 10px;border-radius:7px;cursor:pointer;font:600 12px/1.4 system-ui}.btn:hover,button:hover,.copy-btn:hover{background:#e9f1fa}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{min-width:0;display:block}.hero{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:27px 29px;margin:0 0 16px;box-shadow:none}
+.hero h1{font-size:clamp(1.65rem,3.2vw,2.4rem);line-height:1.2;letter-spacing:-.035em;margin:0 0 9px;color:var(--ink)}.hero p{color:var(--muted);margin:0;font-size:15px}
+.archive-strip{background:transparent;position:static;border:0;box-shadow:none;margin:0 0 11px;backdrop-filter:none}.archive-strip .top-in,.archive-strip .topbar-inner{padding:0 1px;max-width:none;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.archive-strip .brand,.archive-strip .brand-title{color:var(--ink);font-size:14px;font-weight:680}.archive-strip .brand-icon{background:#183957;box-shadow:none}.archive-strip .brand-sub,.archive-strip .top-label{color:var(--muted);font-size:12px}.archive-strip .pill{background:#eaf2fc;color:#254e7d;font-size:12px;margin-left:auto}
+article.message,article.message-card,.batch-section{border:1px solid var(--line);background:white;border-radius:11px;box-shadow:none;margin:14px 0;overflow:hidden;scroll-margin-top:82px}
+article.message.user,article.user-card{border-left:4px solid #2c6ca8}article.message.assistant,article.assistant-card{border-left:4px solid var(--green)}
+.message-header,.turn>summary{background:#fafbfd;border-bottom:1px solid var(--line);padding:17px 20px}
+.message-body,.content{padding:18px 24px 24px;min-width:0}.message-body .verbatim-text{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0}.batch-section{padding:18px 20px}.batch-header h3{font-size:18px;color:#223b56}
+.code-wrap,.code-card{border:1px solid var(--line);border-radius:9px;background:white;overflow:hidden}.code-summary,.code-head,.code-toolbar{background:#e9eef5;color:#46586d;border-color:var(--line)}.toolbar-label{color:var(--muted)}
+.code-wrap pre,.code-pre,.mono-log{background:#f3f6fa;color:#20324b;font:13px/1.55 Consolas,"SFMono-Regular",ui-monospace,monospace;overflow-x:auto;white-space:pre;max-width:100%;tab-size:4}
+.code-pre code,.code-wrap pre code{background:none;color:inherit;font:inherit;padding:0}
+.code-meta,.batch-meta,.timestamp{color:var(--muted)}.role-user,.lang-pill{background:#eaf2fc;color:#245e9a;border-color:#d1e0f1}.role-assistant{background:#e9f7f3;color:#187665;border-color:#cae8df}.stats-row{margin-top:18px}
+.stat-card{background:#f5f7fa;border:1px solid var(--line);box-shadow:none}.notice,.disclosure{border:1px solid #dce4ee;border-radius:10px;background:#f8fafc;color:#536477;font-size:14px}
+.footer{color:var(--muted);border-top:1px solid var(--line);padding:21px 0;margin-top:30px;font-size:13px;text-align:left}.mobile-toggle{display:none}
+.back{position:fixed;right:20px;bottom:20px;color:white;background:#183957;border:0;border-radius:9px;padding:10px 14px;z-index:10}.back:hover{background:#245e9a}
+@media(max-width:820px){.ac-nav-inner{padding:10px 14px;gap:6px;flex-wrap:wrap}.ac-nav-links{gap:2px}.ac-nav-links a{padding:6px 8px;font-size:12px}.ac-brand{font-size:13px}.layout{display:block;padding:14px}.sidebar{position:relative;top:auto;max-height:65vh;margin-bottom:15px}.sidebar.closed .sidebar-body{display:none}.mobile-toggle{display:inline-block;margin-bottom:9px}.sidebar h2{display:inline-block;margin-right:8px}.hero{padding:20px}.message-body,.content{padding:16px}.message-header,.turn>summary{padding:13px 15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.ac-nav,.sidebar,.back,.archive-strip .controls{display:none!important}.layout{display:block;padding:0}.code-pre,.mono-log{white-space:pre-wrap}}
+</style></head>
+<body>
+  <header class="ac-nav"><div class="ac-nav-inner"><a class="ac-brand" href="index.html"><span class="ac-mark">AC</span><span>AccountCheck</span></a><nav class="ac-nav-links" aria-label="Archive navigation"><a href="index.html">Overview</a><a href="chatgpt-history.html">ChatGPT</a><a href="gemini-history.html" aria-current="page">Gemini</a></nav></div></header><div class="layout">
+    <aside class="sidebar" aria-label="Conversation timeline">
+      <h2>Chronological Index</h2>
+      <button id="gemini-index-toggle" type="button" class="mobile-toggle" aria-expanded="true">Toggle index</button><div class="sidebar-body"><div class="controls">
+        <input type="search" id="filterInput" class="search-input" placeholder="Filter files by name..." aria-label="Filter files by name" oninput="filterFiles(this.value)">
+        <button type="button" class="btn" onclick="toggleAllCode(true)">Expand all code</button>
+        <button type="button" class="btn" onclick="toggleAllCode(false)">Collapse all code</button>
+      </div>
+    <ul class="toc-list">
+        <li class="toc-primary"><a href="#turn-1-user">Turn 1 · Original Prompt</a></li>
+<li class="toc-sub"><a href="#turn-1-env">Turn 1 · Environment Check</a></li>
+<li class="toc-sub"><a href="#batch-1">Project Configuration &amp; Entry Points (7)</a></li>
+<li class="toc-sub"><a href="#batch-2">Styles, Utilities, Hooks &amp; API Services (7)</a></li>
+<li class="toc-sub"><a href="#batch-3">Common Reusable Components (8)</a></li>
+<li class="toc-sub"><a href="#batch-4">Signup, Dashboard &amp; System Components (8)</a></li>
+<li class="toc-sub"><a href="#batch-5">Pages, Routes &amp; Application Root (7)</a></li>
+<li class="toc-sub"><a href="#batch-6">Documentation &amp; Static Packaging (1)</a></li>
+<li class="toc-sub"><a href="#turn-1-verify">Turn 1 · Verification &amp; ZIP</a></li>
+<li class="toc-primary"><a href="#turn-1-assistant">Turn 1 · Assistant Response</a></li>
+<li class="toc-primary"><a href="#turn-2-user">Turn 2 · Export Request</a></li>
+      </ul>
+    </div></aside>
+
+    <main class="main">
+      <header class="archive-strip topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">AC</div>
+        <div>
+          <div class="brand-title">AccountCheck — Conversation History Export</div>
+          <div class="brand-sub">Verbatim transcript &amp; complete generated React frontend code</div>
+        </div>
+      </div>
+      </div>
+  </header>
+
+  <section class="hero">
+        <h1>Account Availability Frontend System</h1>
+        <p>
+          Complete chronological export of our AccountCheck frontend development conversation,
+          preserving your original prompts, UI/UX requirements, all generated source files verbatim,
+          static verification output, and assistant responses.
+        </p>
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Conversation Turns</div>
+            <div class="stat-value">2</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Generated Files</div>
+            <div class="stat-value">38</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Source Lines</div>
+            <div class="stat-value">2,842</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Code Changes After Build</div>
+            <div class="stat-value">0</div>
+          </div>
+        </div>
+        <div class="notice">
+          <strong>Privacy &amp; Scope Note:</strong> Sensitive ambient metadata, internal tool identifiers,
+          and unrelated conversations (such as an earlier non-AccountCheck thread) have been excluded.
+          No content was summarized, rewritten, or fabricated.
+        </div>
+      </section>
+
+      <!-- Turn 1: User Prompt -->
+      <article class="message-card user-card" id="turn-1-user">
+        <div class="message-header">
+          <span class="role-badge role-user">User · Turn 1</span>
+          <span class="timestamp">2026-12-21T23:13:14+05:30</span>
+        </div>
+        <div class="message-body">
+          <pre class="verbatim-text">Project: 10 Billion Accounts – Signup Name Check System
+Act as a senior frontend developer and UI/UX designer.
+Build a complete, professional, responsive React.js frontend for a large-scale Username and Email Availability Checking System.
+IMPORTANT:
+This is the frontend phase only. Do not build the backend, database, Redis, CockroachDB, or actual distributed infrastructure yet.
+Use realistic demo data and mock API services to simulate backend responses.
+The frontend should demonstrate how a production-level signup system would work and how users interact with username and email availability checking.
+The application must be functional, not just a static UI design.
+
+1. TECH STACK
+Use the following technologies:
+- React.js with Vite
+- JavaScript (ES6+)
+- React Hooks
+- React Router DOM
+- Tailwind CSS
+- Lucide React for icons
+- Axios for API service structure (mock services for now)
+- React Hot Toast or Sonner for notifications
+Do not use TypeScript.
+Do not use Next.js.
+Do not create a backend.
+Use local demo data and mock API functions.
+
+2. APPLICATION OBJECTIVE
+Build a modern signup interface where users can:
+1. Enter their username.
+2. Check whether their username is already registered.
+3. Enter their email address.
+4. Check whether their email is already registered.
+5. See real-time availability feedback.
+6. Receive appropriate validation messages.
+7. Create an account using demo registration functionality.
+8. Experience loading states and simulated network delays.
+9. See success and duplicate registration messages.
+The interface should visually communicate that this is a high-scale account registration system designed for a platform supporting billions of accounts.
+Do not display fake real-time production statistics. Any dashboard numbers must be clearly marked as demo or simulated data.
+
+3. DESIGN AND UI/UX REQUIREMENTS
+Create a premium, professional SaaS-style interface.
+Design inspiration:
+- Stripe Dashboard
+- Linear
+- Vercel
+- Modern authentication platforms
+Design style:
+- Clean and minimal UI.
+- Professional typography.
+- White or very light grey backgrounds.
+- Dark navy or charcoal text.
+- Blue or indigo primary accent.
+- Green for available.
+- Red for already taken.
+- Orange for warnings.
+- Subtle shadows.
+- Rounded cards.
+- Clean borders.
+- Smooth hover effects.
+- Consistent spacing.
+- Responsive design.
+Use Lucide icons.
+Avoid:
+- Overly colorful gradients.
+- Excessive animations.
+- Unnecessary decorative elements.
+- Huge headings.
+- Crowded layouts.
+The design must be professional enough to demonstrate in a technical interview.
+
+4. APPLICATION PAGES
+Create the following pages.
+PAGE 1: Landing Page / Signup Interface
+Route: /
+This is the main application page.
+Create a professional two-column layout.
+LEFT SECTION:
+Display the product identity.
+Product name:
+"AccountCheck"
+Tagline:
+"Smart username and email availability checking."
+Description:
+"Check account identifiers instantly and experience a reliable signup workflow designed for large-scale platforms."
+Add three feature highlights:
+1. Fast Availability Checking
+2. Duplicate Registration Protection
+3. Secure Account Creation
+Add a small architecture-inspired illustration or clean abstract visual.
+RIGHT SECTION:
+Create a signup card.
+Card title:
+"Create your account"
+Subtitle:
+"Check your details and get started."
+Input fields:
+1. Full Name
+2. Username
+3. Email Address
+4. Password
+5. Confirm Password
+Username field:
+- Placeholder: "Enter username"
+- Add a check availability indicator.
+- Display a loading spinner while checking.
+- Display green check icon when available.
+- Display red cross icon when already taken.
+- Show helpful validation messages.
+Email field:
+- Placeholder: "Enter email address"
+- Include the same availability functionality.
+- Validate email format.
+- Show available or already registered status.
+Password field:
+- Show/hide password functionality.
+- Password strength indicator.
+- Minimum 8 characters.
+- Display password requirements.
+Confirm password:
+- Check whether passwords match.
+- Show an error if they don't match.
+Add a primary button:
+"Create Account"
+Add a small footer:
+"By creating an account, you agree to our Terms and Privacy Policy."
+Also include:
+"Already have an account? Sign in"
+The sign-in link can open a simple demo sign-in page.
+
+5. USERNAME AVAILABILITY FUNCTIONALITY
+This is the most important frontend feature.
+Implement realistic username availability checking.
+When a user enters a username:
+1. Wait until the user stops typing for approximately 500 milliseconds.
+2. Validate username format.
+3. Simulate an API request.
+4. Show a loading state.
+5. Return the demo availability result.
+6. Display the result below the input field.
+Username rules:
+- Minimum 3 characters.
+- Maximum 30 characters.
+- Only letters, numbers and underscores.
+- No spaces.
+- Case-insensitive uniqueness.
+Create mock data with these taken usernames:
+[
+"admin",
+"rohit123",
+"john_doe",
+"testuser",
+"developer",
+"support",
+"official"
+]
+Available username examples:
+[
+"rohit_dev",
+"react_master",
+"coding_rohit",
+"newdeveloper"
+]
+Display the following states:
+STATE 1: Initial
+"Choose a unique username."
+STATE 2: Invalid
+"Username must contain 3–30 characters and only letters, numbers or underscores."
+STATE 3: Checking
+"Checking username availability..."
+STATE 4: Available
+Green indicator:
+"Username is available!"
+STATE 5: Taken
+Red indicator:
+"This username is already taken. Try another one."
+STATE 6: Network error
+"Unable to check availability. Please try again."
+Important implementation details:
+- Use debounce to prevent an API request on every keystroke.
+- Cancel or ignore outdated requests.
+- Do not show old results for a newly entered username.
+- Use separate loading and availability states.
+- Do not allow registration until username availability has been successfully confirmed.
+- Remember that frontend availability is only a demo. The real backend must verify uniqueness again during registration.
+
+6. EMAIL AVAILABILITY FUNCTIONALITY
+Implement similar functionality for email checking.
+Demo registered emails:
+[
+"rohit@gmail.com",
+"admin@gmail.com",
+"john@example.com",
+"testuser@gmail.com"
+]
+Email validation:
+- Must contain a valid email structure.
+- Must include an @ symbol.
+- Must have a valid domain structure.
+- Trim unnecessary spaces.
+- Apply consistent case-insensitive account matching for this demo.
+Display states:
+- Enter a valid email.
+- Checking email availability...
+- Email is available.
+- Email is already registered.
+- Unable to check email.
+Use debounce and simulated API requests.
+
+7. DEMO API SERVICE IMPLEMENTATION
+Create a separate service layer.
+Do not write all mock logic inside React components.
+Create these mock API functions:
+checkUsernameAvailability(username)
+checkEmailAvailability(email)
+registerUser(userData)
+loginUser(credentials)
+Simulate network latency between approximately 500 and 1200 milliseconds.
+Example username response:
+{
+"success": true,
+"username": "rohit_dev",
+"available": true,
+"message": "Username is available"
+}
+Example duplicate response:
+{
+"success": true,
+"username": "rohit123",
+"available": false,
+"message": "Username is already taken"
+}
+Registration success:
+{
+"success": true,
+"message": "Account created successfully",
+"user": {
+"id": "USR-1001",
+"username": "rohit_dev",
+"email": "rohit@gmail.com"
+}
+}
+Registration failure:
+{
+"success": false,
+"message": "Username is already taken"
+}
+Simulate a small number of network errors to demonstrate error handling, but make the normal experience reliable.
+IMPORTANT:
+Use the service functions through a centralized API service structure so that mock functions can later be replaced by actual Axios backend requests without rewriting the UI.
+
+8. REGISTRATION FUNCTIONALITY
+When the user clicks Create Account:
+Perform frontend validation.
+Check:
+- Full name is entered.
+- Username is valid and available.
+- Email is valid and available.
+- Password meets requirements.
+- Confirm password matches.
+Show a submit loading state:
+"Creating your account..."
+Call the mock registration service.
+The registration service must check username and email uniqueness again against its demo data at registration time.
+This is important because two users could have checked the same username before either completed registration.
+If successful:
+- Show success toast.
+- Show a success screen or modal.
+- Display the registered username.
+- Display the registered email.
+- Provide a button to go to the dashboard.
+If username or email is already taken:
+- Show an appropriate error.
+- Keep the user's entered details.
+- Allow the user to try again.
+Do not store plain-text passwords in localStorage.
+For this demo, store only non-sensitive user display information.
+
+9. PAGE 2: DEMO DASHBOARD
+Route: /dashboard
+After successful demo registration, display a professional dashboard.
+Dashboard header:
+"AccountCheck Dashboard"
+Welcome message:
+"Welcome, [username]"
+Create four statistics cards using clearly labeled simulated data:
+1. Total Demo Accounts: 10,000
+2. Username Checks: 25,480
+3. Email Checks: 18,920
+4. Successful Registrations: 7,250
+Clearly show:
+"Simulated demonstration metrics – not live production statistics."
+Add a section:
+"Recent Availability Checks"
+Create a table:
+| Username | Status | Time |
+| rohit_dev | Available | Just now |
+| admin | Taken | 1 min ago |
+| john_doe | Taken | 2 min ago |
+| coding_rohit | Available | 5 min ago |
+Use green and red status badges.
+Add a section:
+"System Overview"
+Display:
+- Availability checking: Demo operational
+- Registration service: Demo operational
+- Cache simulation: Demo mode
+Do not suggest that these metrics represent a real distributed infrastructure.
+
+10. PAGE 3: LOGIN PAGE
+Route: /login
+Create a simple professional login page.
+Fields:
+- Email or username
+- Password
+Buttons:
+- Sign In
+- Back to Signup
+Use mock login functionality.
+Validate credentials against users registered during the demo session.
+Show appropriate success and failure messages.
+
+11. PAGE 4: SYSTEM INFORMATION PAGE
+Route: /system-info
+Create a simple educational page explaining how the proposed system works.
+Display these architecture components:
+1. React Frontend
+2. API Gateway
+3. Node.js Backend
+4. Redis Cache
+5. CockroachDB
+6. Distributed Database Replication
+For each component, add:
+- Component name.
+- Simple explanation.
+- Responsibility.
+Add an architecture flow:
+User → API Gateway → Node.js → Redis → CockroachDB.
+Explain that registration uses a database-enforced unique constraint.
+IMPORTANT:
+Clearly label this as the proposed architecture, not a live implementation. Do not claim that the React demo actually connects to Redis or CockroachDB.
+
+12. COMPONENT ARCHITECTURE
+Create reusable React components.
+Components should include:
+- Navbar
+- Footer
+- SignupForm
+- InputField
+- UsernameChecker
+- EmailChecker
+- PasswordInput
+- PasswordStrength
+- AvailabilityStatus
+- LoadingSpinner
+- SuccessModal
+- ErrorMessage
+- DashboardStats
+- RecentChecksTable
+- SystemArchitecture
+- ProtectedRoute
+Use React functional components and hooks.
+Keep components small and maintainable.
+
+13. PROJECT FILE STRUCTURE
+Use this exact structure or a logically equivalent clean structure.
+account-check/
+│
+├── public/
+│   └── favicon.svg
+│
+├── src/
+│   │
+│   ├── assets/
+│   │   └── images/
+│   │
+│   ├── components/
+│   │   ├── common/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── Footer.jsx
+│   │   │   ├── InputField.jsx
+│   │   │   ├── LoadingSpinner.jsx
+│   │   │   ├── AvailabilityStatus.jsx
+│   │   │   └── SuccessModal.jsx
+│   │   │
+│   │   ├── signup/
+│   │   │   ├── SignupForm.jsx
+│   │   │   ├── UsernameChecker.jsx
+│   │   │   ├── EmailChecker.jsx
+│   │   │   ├── PasswordInput.jsx
+│   │   │   └── PasswordStrength.jsx
+│   │   │
+│   │   └── dashboard/
+│   │       ├── DashboardStats.jsx
+│   │       └── RecentChecksTable.jsx
+│   │
+│   ├── pages/
+│   │   ├── SignupPage.jsx
+│   │   ├── LoginPage.jsx
+│   │   ├── DashboardPage.jsx
+│   │   └── SystemInfoPage.jsx
+│   │
+│   ├── services/
+│   │   ├── mockApi.js
+│   │   └── api.js
+│   │
+│   ├── hooks/
+│   │   ├── useDebounce.js
+│   │   └── useAvailabilityCheck.js
+│   │
+│   ├── utils/
+│   │   ├── validators.js
+│   │   └── constants.js
+│   │
+│   ├── routes/
+│   │   └── AppRoutes.jsx
+│   │
+│   ├── styles/
+│   │   └── index.css
+│   │
+│   ├── App.jsx
+│   └── main.jsx
+│
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md
+
+14. RESPONSIVE DESIGN
+The entire application must work on:
+- Desktop
+- Laptop
+- Tablet
+- Mobile
+Desktop:
+- Two-column signup layout.
+- Signup form on the right.
+- Product information on the left.
+Mobile:
+- Single-column layout.
+- Signup form should be easy to use.
+- Proper input spacing.
+- No horizontal scrolling.
+Dashboard:
+- Responsive statistic cards.
+- Responsive tables.
+- Mobile-friendly navigation.
+
+15. FUNCTIONAL REQUIREMENTS
+Make sure all features work.
+- Navigation between all pages.
+- Username availability checking.
+- Email availability checking.
+- Debounced requests.
+- Loading indicators.
+- Validation messages.
+- Password show/hide.
+- Password strength indicator.
+- Confirm password validation.
+- Demo account registration.
+- Duplicate username prevention in the mock service.
+- Duplicate email prevention in the mock service.
+- Login using demo-registered accounts.
+- Dashboard after registration/login.
+- Logout.
+- Toast notifications.
+- Error handling.
+- Responsive layout.
+Use appropriate React state management.
+Use localStorage only for non-sensitive demo session and display data. Never save plaintext passwords.
+Make mock API data persistent only as necessary for a working demo, and clearly explain that this is not secure production authentication.
+
+16. CODE QUALITY REQUIREMENTS
+- Write complete working code.
+- Use proper component separation.
+- Use reusable components.
+- Avoid unnecessary code duplication.
+- Use meaningful variable and function names.
+- Handle loading, success, empty and error states.
+- Avoid unnecessary dependencies.
+- Ensure imports and file paths are correct.
+- Do not leave incomplete functions.
+- Do not use pseudocode.
+- Do not skip files.
+- Do not provide only UI screenshots.
+- Make the application runnable.
+
+17. FINAL OUTPUT INSTRUCTIONS
+Before finishing:
+1. Provide the complete project file structure.
+2. Generate all necessary files.
+3. Provide complete source code for every file.
+4. Provide exact installation commands.
+5. Provide the command to run the application.
+6. Explain the main components and mock API logic.
+7. Explain how to test each feature.
+8. Ensure the application runs without compilation errors.
+Installation commands should include:
+npm install
+npm install react-router-dom lucide-react axios react-hot-toast
+Start command:
+npm run dev
+The final result should be a polished, complete and functional React frontend suitable for demonstrating a large-scale username and email availability checking system.
+Prioritize functional correctness, clean code, professional UI and realistic signup behavior over unnecessary visual effects.</pre>
+        </div>
+      </article>
+
+      <!-- Turn 1: Environment check -->
+      <article class="message-card" id="turn-1-env">
+        <div class="message-header">
+          <span class="role-badge role-action">Environment Check · Turn 1</span>
+          <span class="timestamp">2026-12-21</span>
+        </div>
+        <div class="message-body">
+          <p style="margin:0 0 10px;font-size:13px;color:var(--text-muted);">
+            Verified available runtime versions in the isolated workspace before generating the project:
+          </p>
+          <pre class="mono-log">$ node -v &amp;&amp; npm -v &amp;&amp; ls -la
+v18.20.4
+9.2.0
+(empty workspace directory)</pre>
+        </div>
+      </article>
+
+      <!-- Turn 1: Generated code batches -->
+      
+          <section class="batch-section" id="batch-1">
+            <div class="batch-header">
+              <h3>Batch 1 — Project Configuration &amp; Entry Points</h3>
+              <span class="batch-meta">Generated on December 21, 2026 · 7 file(s)</span>
+            </div>
+            <div class="batch-list">
+              
+              <details class="code-card" id="file-package-json" data-filename="package.json">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">json</span>
+                    <code class="file-path">account-check/package.json</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>27 lines · 675 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>{
+  "name": "account-check",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AccountCheck — Large-scale Username and Email Availability Checking System (Frontend Demo)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.7.7",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hot-toast": "^2.4.1",
+    "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.3",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "vite": "^5.4.11"
+  }
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-vite-config-js" data-filename="vite.config.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/vite.config.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>10 lines · 185 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    open: true,
+  },
+});
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-tailwind-config-js" data-filename="tailwind.config.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/tailwind.config.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>48 lines · 1,148 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: [
+          'Inter',
+          'ui-sans-serif',
+          'system-ui',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"Segoe UI"',
+          'Roboto',
+          'sans-serif',
+        ],
+        mono: [
+          '"JetBrains Mono"',
+          'ui-monospace',
+          'SFMono-Regular',
+          'Menlo',
+          'Monaco',
+          'Consolas',
+          'monospace',
+        ],
+      },
+      colors: {
+        brand: {
+          50: '#eef2ff',
+          100: '#e0e7ff',
+          200: '#c7d2fe',
+          300: '#a5b4fc',
+          400: '#818cf8',
+          500: '#6366f1',
+          600: '#4f46e5',
+          700: '#4338ca',
+          800: '#3730a3',
+          900: '#312e81',
+        },
+      },
+      boxShadow: {
+        card: '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
+        elevated: '0 10px 30px -10px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04)',
+      },
+    },
+  },
+  plugins: [],
+};
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-postcss-config-js" data-filename="postcss.config.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/postcss.config.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>6 lines · 81 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-index-html" data-filename="index.html">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">html</span>
+                    <code class="file-path">account-check/index.html</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>23 lines · 932 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8" /&gt;
+    &lt;link rel="icon" type="image/svg+xml" href="/favicon.svg" /&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+    &lt;meta
+      name="description"
+      content="AccountCheck — Smart username and email availability checking designed for large-scale platforms."
+    /&gt;
+    &lt;title&gt;AccountCheck — Smart Username &amp;amp; Email Availability Checking&lt;/title&gt;
+    &lt;link rel="preconnect" href="https://fonts.googleapis.com" /&gt;
+    &lt;link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /&gt;
+    &lt;link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"
+      rel="stylesheet"
+    /&gt;
+  &lt;/head&gt;
+  &lt;body class="bg-slate-50 text-slate-900 antialiased"&gt;
+    &lt;div id="root"&gt;&lt;/div&gt;
+    &lt;script type="module" src="/src/main.jsx"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-public-favicon-svg" data-filename="public/favicon.svg">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">svg</span>
+                    <code class="file-path">account-check/public/favicon.svg</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>5 lines · 421 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none"&gt;
+  &lt;rect width="36" height="36" rx="9" fill="#4F46E5"/&gt;
+  &lt;path d="M18 8.5L25.5 11.7V17.6C25.5 22.3 22.3 26.2 18 27.5C13.7 26.2 10.5 22.3 10.5 17.6V11.7L18 8.5Z" stroke="white" stroke-width="2" stroke-linejoin="round"/&gt;
+  &lt;path d="M14.5 18L17 20.5L21.7 15.5" stroke="white" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/&gt;
+&lt;/svg&gt;
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file--env-example" data-filename=".env.example">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">env</span>
+                    <code class="file-path">account-check/.env.example</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>3 lines · 143 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code># Set to "false" when connecting to a live Node.js / Express backend API
+VITE_USE_MOCK_API=true
+VITE_API_BASE_URL=http://localhost:5000/api/v1
+</code></pre>
+              </details>
+            
+            </div>
+          </section>
+        
+
+          <section class="batch-section" id="batch-2">
+            <div class="batch-header">
+              <h3>Batch 2 — Styles, Utilities, Hooks &amp; API Services</h3>
+              <span class="batch-meta">Generated on December 21, 2026 · 7 file(s)</span>
+            </div>
+            <div class="batch-list">
+              
+              <details class="code-card" id="file-src-styles-index-css" data-filename="src/styles/index.css">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">css</span>
+                    <code class="file-path">account-check/src/styles/index.css</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>25 lines · 546 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans;
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .subtle-grid {
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-utils-constants-js" data-filename="src/utils/constants.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/utils/constants.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>165 lines · 4,859 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>export const APP_CONFIG = {
+  name: 'AccountCheck',
+  tagline: 'Smart username and email availability checking.',
+  description:
+    'Check account identifiers instantly and experience a reliable signup workflow designed for large-scale platforms.',
+  debounceMs: 500,
+  minLatencyMs: 500,
+  maxLatencyMs: 1200,
+  simulatedErrorRate: 0.03,
+  // Deterministic trigger keywords for testing error handling in interviews
+  networkErrorTriggers: ['network_error', 'server_error', 'error@test.com'],
+};
+
+export const TAKEN_USERNAMES = [
+  'admin',
+  'rohit123',
+  'john_doe',
+  'testuser',
+  'developer',
+  'support',
+  'official',
+];
+
+export const AVAILABLE_USERNAME_EXAMPLES = [
+  'rohit_dev',
+  'react_master',
+  'coding_rohit',
+  'newdeveloper',
+];
+
+export const TAKEN_EMAILS = [
+  'rohit@gmail.com',
+  'admin@gmail.com',
+  'john@example.com',
+  'testuser@gmail.com',
+];
+
+export const INITIAL_DEMO_STATS = {
+  totalAccounts: 10000,
+  usernameChecks: 25480,
+  emailChecks: 18920,
+  successfulRegistrations: 7250,
+};
+
+export const INITIAL_RECENT_CHECKS = [
+  {
+    id: 'chk-1',
+    username: 'rohit_dev',
+    status: 'available',
+    timeLabel: 'Just now',
+    timestamp: Date.now() - 1000 * 15,
+  },
+  {
+    id: 'chk-2',
+    username: 'admin',
+    status: 'taken',
+    timeLabel: '1 min ago',
+    timestamp: Date.now() - 1000 * 60,
+  },
+  {
+    id: 'chk-3',
+    username: 'john_doe',
+    status: 'taken',
+    timeLabel: '2 min ago',
+    timestamp: Date.now() - 1000 * 120,
+  },
+  {
+    id: 'chk-4',
+    username: 'coding_rohit',
+    status: 'available',
+    timeLabel: '5 min ago',
+    timestamp: Date.now() - 1000 * 300,
+  },
+];
+
+export const AVAILABILITY_STATUS = {
+  IDLE: 'idle',
+  INVALID: 'invalid',
+  CHECKING: 'checking',
+  AVAILABLE: 'available',
+  TAKEN: 'taken',
+  ERROR: 'error',
+};
+
+export const USERNAME_MESSAGES = {
+  IDLE: 'Choose a unique username.',
+  INVALID:
+    'Username must contain 3–30 characters and only letters, numbers or underscores.',
+  CHECKING: 'Checking username availability...',
+  AVAILABLE: 'Username is available!',
+  TAKEN: 'This username is already taken. Try another one.',
+  ERROR: 'Unable to check availability. Please try again.',
+};
+
+export const EMAIL_MESSAGES = {
+  IDLE: 'Enter a valid email.',
+  INVALID: 'Please enter a valid email address with a domain (e.g., name@domain.com).',
+  CHECKING: 'Checking email availability...',
+  AVAILABLE: 'Email is available.',
+  TAKEN: 'Email is already registered.',
+  ERROR: 'Unable to check email.',
+};
+
+export const STORAGE_KEYS = {
+  SESSION_USER: 'accountcheck_demo_session',
+  RECENT_CHECKS: 'accountcheck_recent_checks',
+  DEMO_STATS: 'accountcheck_demo_stats',
+};
+
+export const ARCHITECTURE_COMPONENTS = [
+  {
+    id: 'react',
+    title: 'React Frontend',
+    layer: 'Presentation Layer',
+    description:
+      'Collects user input, runs client-side format validation, and debounces keystrokes (500ms) while discarding stale responses.',
+    responsibility:
+      'Reduces unnecessary network traffic and delivers instant, accessible availability feedback.',
+  },
+  {
+    id: 'gateway',
+    title: 'API Gateway',
+    layer: 'Edge &amp; Traffic Control',
+    description:
+      'Routes incoming availability checks and signup requests across backend services while applying rate limiting and TLS termination.',
+    responsibility:
+      'Protects downstream systems from abuse, bursts, and enumeration attacks.',
+  },
+  {
+    id: 'nodejs',
+    title: 'Node.js Backend',
+    layer: 'Application Service',
+    description:
+      'Normalizes identifiers (trimming and lowercasing), enforces business rules, hashes passwords, and coordinates cache + database lookups.',
+    responsibility:
+      'Orchestrates availability checks and authoritative account creation transactions.',
+  },
+  {
+    id: 'redis',
+    title: 'Redis Cache',
+    layer: 'Low-Latency Lookup Layer',
+    description:
+      'Stores fast in-memory sets or Bloom-filter-assisted lookups for recently checked and known-taken usernames and emails.',
+    responsibility:
+      'Absorbs the majority of read-heavy availability checks in single-digit milliseconds.',
+  },
+  {
+    id: 'cockroachdb',
+    title: 'CockroachDB',
+    layer: 'Source of Truth',
+    description:
+      'Distributed SQL database storing user records with strict UNIQUE constraints on normalized username and email columns.',
+    responsibility:
+      'Guarantees zero duplicate registrations even under concurrent signup race conditions.',
+  },
+  {
+    id: 'replication',
+    title: 'Distributed Database Replication',
+    layer: 'High Availability &amp; Scale',
+    description:
+      'Partitions data across shards and replicates ranges using Raft consensus across multiple geographic regions.',
+    responsibility:
+      'Maintains strong consistency, fault tolerance, and horizontal scalability toward billions of accounts.',
+  },
+];
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-utils-validators-js" data-filename="src/utils/validators.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/utils/validators.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>139 lines · 3,533 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>/**
+ * Validation utilities for AccountCheck signup and login forms.
+ */
+
+const USERNAME_REGEX = /^[A-Za-z0-9_]{3,30}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function normalizeUsername(value = '') {
+  return value.trim().toLowerCase();
+}
+
+export function normalizeEmail(value = '') {
+  return value.trim().toLowerCase();
+}
+
+export function validateUsername(value = '') {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return { valid: false, empty: true, message: 'Choose a unique username.' };
+  }
+  if (!USERNAME_REGEX.test(trimmed)) {
+    return {
+      valid: false,
+      empty: false,
+      message:
+        'Username must contain 3–30 characters and only letters, numbers or underscores.',
+    };
+  }
+  return { valid: true, empty: false, message: '' };
+}
+
+export function validateEmail(value = '') {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return { valid: false, empty: true, message: 'Enter a valid email.' };
+  }
+  if (!EMAIL_REGEX.test(trimmed)) {
+    return {
+      valid: false,
+      empty: false,
+      message:
+        'Please enter a valid email address with a domain (e.g., name@domain.com).',
+    };
+  }
+  return { valid: true, empty: false, message: '' };
+}
+
+export function validateFullName(value = '') {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return { valid: false, message: 'Please enter your full name.' };
+  }
+  if (trimmed.length &lt; 2) {
+    return { valid: false, message: 'Full name must be at least 2 characters.' };
+  }
+  return { valid: true, message: '' };
+}
+
+export function evaluatePasswordStrength(password = '') {
+  const requirements = [
+    {
+      id: 'length',
+      label: 'At least 8 characters',
+      met: password.length &gt;= 8,
+    },
+    {
+      id: 'uppercase',
+      label: 'One uppercase letter (A–Z)',
+      met: /[A-Z]/.test(password),
+    },
+    {
+      id: 'lowercase',
+      label: 'One lowercase letter (a–z)',
+      met: /[a-z]/.test(password),
+    },
+    {
+      id: 'number',
+      label: 'One number (0–9)',
+      met: /\d/.test(password),
+    },
+    {
+      id: 'special',
+      label: 'One special character (!@#$%^&amp;*)',
+      met: /[^A-Za-z0-9]/.test(password),
+    },
+  ];
+
+  const metCount = requirements.filter((req) =&gt; req.met).length;
+
+  let score = 0;
+  let label = 'Too weak';
+  let color = 'bg-slate-200';
+  let textColor = 'text-slate-500';
+
+  if (password.length &gt; 0) {
+    if (metCount &lt;= 2) {
+      score = 1;
+      label = 'Weak';
+      color = 'bg-red-500';
+      textColor = 'text-red-600';
+    } else if (metCount === 3) {
+      score = 2;
+      label = 'Fair';
+      color = 'bg-orange-500';
+      textColor = 'text-orange-600';
+    } else if (metCount === 4) {
+      score = 3;
+      label = 'Good';
+      color = 'bg-indigo-500';
+      textColor = 'text-indigo-600';
+    } else {
+      score = 4;
+      label = 'Strong';
+      color = 'bg-emerald-500';
+      textColor = 'text-emerald-600';
+    }
+  }
+
+  return {
+    requirements,
+    metCount,
+    score,
+    label,
+    color,
+    textColor,
+    isValid: password.length &gt;= 8,
+  };
+}
+
+export function formatRelativeTime(timestamp) {
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  if (diffSeconds &lt; 45) return 'Just now';
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes === 1) return '1 min ago';
+  if (diffMinutes &lt; 60) return `${diffMinutes} min ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours === 1) return '1 hr ago';
+  return `${diffHours} hr ago`;
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-hooks-useDebounce-js" data-filename="src/hooks/usedebounce.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/hooks/useDebounce.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>21 lines · 488 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useEffect, useState } from 'react';
+
+/**
+ * Delays updating the returned value until `delay` ms have passed
+ * since the last change to `value`.
+ */
+export default function useDebounce(value, delay = 500) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() =&gt; {
+    const timer = setTimeout(() =&gt; {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () =&gt; {
+      clearTimeout(timer);
+    };
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-hooks-useAvailabilityCheck-js" data-filename="src/hooks/useavailabilitycheck.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/hooks/useAvailabilityCheck.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>137 lines · 3,787 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useCallback, useEffect, useRef, useState } from 'react';
+import useDebounce from './useDebounce';
+import { APP_CONFIG, AVAILABILITY_STATUS } from '../utils/constants';
+
+/**
+ * Manages debounced, race-condition-safe availability checks
+ * for both username and email fields.
+ */
+export default function useAvailabilityCheck({
+  value,
+  validator,
+  checker,
+  messages,
+  delay = APP_CONFIG.debounceMs,
+}) {
+  const [status, setStatus] = useState(AVAILABILITY_STATUS.IDLE);
+  const [message, setMessage] = useState(messages.IDLE);
+  const [checkedValue, setCheckedValue] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
+
+  // Monotonically increasing ID to ignore stale out-of-order responses
+  const requestIdRef = useRef(0);
+  const debouncedValue = useDebounce(value, delay);
+
+  const runCheck = useCallback(
+    async (rawInput) =&gt; {
+      const normalized = rawInput.trim();
+      const validation = validator(normalized);
+
+      if (validation.empty) {
+        requestIdRef.current += 1;
+        setIsChecking(false);
+        setStatus(AVAILABILITY_STATUS.IDLE);
+        setMessage(messages.IDLE);
+        setCheckedValue('');
+        return;
+      }
+
+      if (!validation.valid) {
+        requestIdRef.current += 1;
+        setIsChecking(false);
+        setStatus(AVAILABILITY_STATUS.INVALID);
+        setMessage(messages.INVALID);
+        setCheckedValue('');
+        return;
+      }
+
+      const currentRequestId = ++requestIdRef.current;
+      setIsChecking(true);
+      setStatus(AVAILABILITY_STATUS.CHECKING);
+      setMessage(messages.CHECKING);
+
+      try {
+        const response = await checker(normalized);
+
+        // Ignore response if user typed something newer while awaiting
+        if (currentRequestId !== requestIdRef.current) {
+          return;
+        }
+
+        setIsChecking(false);
+        setCheckedValue(normalized.toLowerCase());
+
+        if (response?.available) {
+          setStatus(AVAILABILITY_STATUS.AVAILABLE);
+          setMessage(messages.AVAILABLE);
+        } else {
+          setStatus(AVAILABILITY_STATUS.TAKEN);
+          setMessage(messages.TAKEN);
+        }
+      } catch {
+        if (currentRequestId !== requestIdRef.current) {
+          return;
+        }
+        setIsChecking(false);
+        setCheckedValue('');
+        setStatus(AVAILABILITY_STATUS.ERROR);
+        setMessage(messages.ERROR);
+      }
+    },
+    [checker, messages, validator]
+  );
+
+  // Immediately clear stale result when the live value changes
+  useEffect(() =&gt; {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      requestIdRef.current += 1;
+      setIsChecking(false);
+      setStatus(AVAILABILITY_STATUS.IDLE);
+      setMessage(messages.IDLE);
+      setCheckedValue('');
+      return;
+    }
+
+    const validation = validator(trimmed);
+    if (!validation.valid) {
+      requestIdRef.current += 1;
+      setIsChecking(false);
+      setStatus(AVAILABILITY_STATUS.INVALID);
+      setMessage(messages.INVALID);
+      setCheckedValue('');
+      return;
+    }
+
+    if (trimmed.toLowerCase() !== checkedValue) {
+      setStatus(AVAILABILITY_STATUS.CHECKING);
+      setMessage(messages.CHECKING);
+      setIsChecking(true);
+    }
+  }, [value, checkedValue, messages, validator]);
+
+  // Trigger simulated API lookup after debounce completes
+  useEffect(() =&gt; {
+    const trimmed = debouncedValue.trim();
+    if (!trimmed) return;
+    runCheck(trimmed);
+  }, [debouncedValue, runCheck]);
+
+  const retry = useCallback(() =&gt; {
+    if (value.trim()) {
+      runCheck(value);
+    }
+  }, [runCheck, value]);
+
+  const isConfirmedAvailable =
+    status === AVAILABILITY_STATUS.AVAILABLE &amp;&amp;
+    value.trim().toLowerCase() === checkedValue;
+
+  return {
+    status,
+    message,
+    isChecking,
+    isConfirmedAvailable,
+    retry,
+  };
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-services-mockApi-js" data-filename="src/services/mockapi.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/services/mockApi.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>334 lines · 8,720 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import {
+  APP_CONFIG,
+  INITIAL_DEMO_STATS,
+  INITIAL_RECENT_CHECKS,
+  STORAGE_KEYS,
+  TAKEN_EMAILS,
+  TAKEN_USERNAMES,
+} from '../utils/constants';
+import {
+  normalizeEmail,
+  normalizeUsername,
+  validateEmail,
+  validateFullName,
+  validateUsername,
+} from '../utils/validators';
+
+/**
+ * In-memory demo store simulating backend database state.
+ * Note: Passwords are NEVER stored in plain text in localStorage.
+ * For demo login support during the active session, only a non-reversible
+ * lightweight demo digest is kept in memory.
+ */
+const registeredUsernames = new Set(TAKEN_USERNAMES.map(normalizeUsername));
+const registeredEmails = new Set(TAKEN_EMAILS.map(normalizeEmail));
+const demoAccounts = new Map();
+
+let demoUserCounter = 1001;
+
+// Simple synchronous demo digest (NOT cryptographic — for frontend demo only)
+function computeDemoDigest(input) {
+  let hash = 2166136261;
+  const salted = `accountcheck_demo_v1:${input}`;
+  for (let i = 0; i &lt; salted.length; i += 1) {
+    hash ^= salted.charCodeAt(i);
+    hash +=
+      (hash &lt;&lt; 1) + (hash &lt;&lt; 4) + (hash &lt;&lt; 7) + (hash &lt;&lt; 8) + (hash &lt;&lt; 24);
+  }
+  return `demo_${(hash &gt;&gt;&gt; 0).toString(16)}`;
+}
+
+// Simulate network latency between 500ms and 1200ms
+function simulateLatency() {
+  const { minLatencyMs, maxLatencyMs } = APP_CONFIG;
+  const ms =
+    Math.floor(Math.random() * (maxLatencyMs - minLatencyMs + 1)) + minLatencyMs;
+  return new Promise((resolve) =&gt; setTimeout(resolve, ms));
+}
+
+function shouldSimulateError(identifier = '') {
+  const normalized = identifier.trim().toLowerCase();
+  if (APP_CONFIG.networkErrorTriggers.includes(normalized)) {
+    return true;
+  }
+  return Math.random() &lt; APP_CONFIG.simulatedErrorRate;
+}
+
+function loadDemoStats() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.DEMO_STATS);
+    if (!raw) return { ...INITIAL_DEMO_STATS };
+    return { ...INITIAL_DEMO_STATS, ...JSON.parse(raw) };
+  } catch {
+    return { ...INITIAL_DEMO_STATS };
+  }
+}
+
+function saveDemoStats(stats) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.DEMO_STATS, JSON.stringify(stats));
+  } catch {
+    // Ignore storage quota errors in demo mode
+  }
+}
+
+function loadRecentChecks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.RECENT_CHECKS);
+    if (!raw) return [...INITIAL_RECENT_CHECKS];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) &amp;&amp; parsed.length &gt; 0
+      ? parsed
+      : [...INITIAL_RECENT_CHECKS];
+  } catch {
+    return [...INITIAL_RECENT_CHECKS];
+  }
+}
+
+function recordRecentCheck(username, available) {
+  try {
+    const existing = loadRecentChecks();
+    const newEntry = {
+      id: `chk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      username,
+      status: available ? 'available' : 'taken',
+      timeLabel: 'Just now',
+      timestamp: Date.now(),
+    };
+    const updated = [newEntry, ...existing].slice(0, 10);
+    localStorage.setItem(STORAGE_KEYS.RECENT_CHECKS, JSON.stringify(updated));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getDemoSession() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SESSION_USER);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDemoSession(publicUser) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.SESSION_USER, JSON.stringify(publicUser));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearDemoSession() {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.SESSION_USER);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function mockCheckUsernameAvailability(username) {
+  await simulateLatency();
+
+  const normalized = normalizeUsername(username);
+  const validation = validateUsername(normalized);
+  if (!validation.valid) {
+    return {
+      success: false,
+      username: normalized,
+      available: false,
+      message: validation.message,
+    };
+  }
+
+  if (shouldSimulateError(normalized)) {
+    throw new Error('Unable to check availability. Please try again.');
+  }
+
+  const available = !registeredUsernames.has(normalized);
+
+  const stats = loadDemoStats();
+  saveDemoStats({ ...stats, usernameChecks: stats.usernameChecks + 1 });
+  recordRecentCheck(normalized, available);
+
+  return {
+    success: true,
+    username: normalized,
+    available,
+    message: available
+      ? 'Username is available'
+      : 'Username is already taken',
+  };
+}
+
+export async function mockCheckEmailAvailability(email) {
+  await simulateLatency();
+
+  const normalized = normalizeEmail(email);
+  const validation = validateEmail(normalized);
+  if (!validation.valid) {
+    return {
+      success: false,
+      email: normalized,
+      available: false,
+      message: validation.message,
+    };
+  }
+
+  if (shouldSimulateError(normalized)) {
+    throw new Error('Unable to check email.');
+  }
+
+  const available = !registeredEmails.has(normalized);
+
+  const stats = loadDemoStats();
+  saveDemoStats({ ...stats, emailChecks: stats.emailChecks + 1 });
+
+  return {
+    success: true,
+    email: normalized,
+    available,
+    message: available ? 'Email is available' : 'Email is already registered',
+  };
+}
+
+export async function mockRegisterUser({ fullName, username, email, password }) {
+  await simulateLatency();
+
+  const nameValidation = validateFullName(fullName);
+  if (!nameValidation.valid) {
+    return { success: false, message: nameValidation.message };
+  }
+
+  const normalizedUsername = normalizeUsername(username);
+  const usernameValidation = validateUsername(normalizedUsername);
+  if (!usernameValidation.valid) {
+    return { success: false, message: usernameValidation.message };
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  const emailValidation = validateEmail(normalizedEmail);
+  if (!emailValidation.valid) {
+    return { success: false, message: emailValidation.message };
+  }
+
+  if (!password || password.length &lt; 8) {
+    return {
+      success: false,
+      message: 'Password must be at least 8 characters long.',
+    };
+  }
+
+  // Re-verify uniqueness at registration time (simulates DB UNIQUE constraint)
+  if (registeredUsernames.has(normalizedUsername)) {
+    return {
+      success: false,
+      field: 'username',
+      message: 'Username is already taken',
+    };
+  }
+
+  if (registeredEmails.has(normalizedEmail)) {
+    return {
+      success: false,
+      field: 'email',
+      message: 'Email is already registered',
+    };
+  }
+
+  // Reserve identifiers atomically in the demo store
+  registeredUsernames.add(normalizedUsername);
+  registeredEmails.add(normalizedEmail);
+
+  const userId = `USR-${demoUserCounter++}`;
+  const publicUser = {
+    id: userId,
+    fullName: fullName.trim(),
+    username: normalizedUsername,
+    email: normalizedEmail,
+    createdAt: new Date().toISOString(),
+  };
+
+  demoAccounts.set(normalizedUsername, {
+    ...publicUser,
+    passwordDigest: computeDemoDigest(password),
+  });
+
+  // Persist only non-sensitive display information
+  saveDemoSession(publicUser);
+
+  const stats = loadDemoStats();
+  saveDemoStats({
+    ...stats,
+    totalAccounts: stats.totalAccounts + 1,
+    successfulRegistrations: stats.successfulRegistrations + 1,
+  });
+
+  return {
+    success: true,
+    message: 'Account created successfully',
+    user: publicUser,
+  };
+}
+
+export async function mockLoginUser({ identifier, password }) {
+  await simulateLatency();
+
+  const normalized = (identifier || '').trim().toLowerCase();
+  if (!normalized || !password) {
+    return {
+      success: false,
+      message: 'Please enter both your email/username and password.',
+    };
+  }
+
+  // Find account registered during the current demo session by username or email
+  let matchedAccount = demoAccounts.get(normalized);
+  if (!matchedAccount) {
+    for (const account of demoAccounts.values()) {
+      if (account.email === normalized) {
+        matchedAccount = account;
+        break;
+      }
+    }
+  }
+
+  if (!matchedAccount) {
+    return {
+      success: false,
+      message:
+        'No demo session account found for that username or email. Please create an account first.',
+    };
+  }
+
+  const incomingDigest = computeDemoDigest(password);
+  if (matchedAccount.passwordDigest !== incomingDigest) {
+    return {
+      success: false,
+      message: 'Incorrect password. Please try again.',
+    };
+  }
+
+  const publicUser = {
+    id: matchedAccount.id,
+    fullName: matchedAccount.fullName,
+    username: matchedAccount.username,
+    email: matchedAccount.email,
+    createdAt: matchedAccount.createdAt,
+  };
+
+  saveDemoSession(publicUser);
+
+  return {
+    success: true,
+    message: 'Signed in successfully',
+    user: publicUser,
+  };
+}
+
+export function getDemoDashboardData() {
+  return {
+    stats: loadDemoStats(),
+    recentChecks: loadRecentChecks(),
+  };
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-services-api-js" data-filename="src/services/api.js">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/services/api.js</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>75 lines · 1,850 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import axios from 'axios';
+import {
+  clearDemoSession,
+  getDemoDashboardData,
+  getDemoSession,
+  mockCheckEmailAvailability,
+  mockCheckUsernameAvailability,
+  mockLoginUser,
+  mockRegisterUser,
+} from './mockApi';
+
+/**
+ * Centralized API service layer.
+ * By default, requests are routed to mockApi.js.
+ * Set VITE_USE_MOCK_API=false and configure VITE_API_BASE_URL to connect
+ * to a real Node.js / Express + Redis + CockroachDB backend without
+ * modifying any React components.
+ */
+const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+
+export const httpClient = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1',
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+export async function checkUsernameAvailability(username) {
+  if (USE_MOCK_API) {
+    return mockCheckUsernameAvailability(username);
+  }
+  const { data } = await httpClient.get('/availability/username', {
+    params: { username },
+  });
+  return data;
+}
+
+export async function checkEmailAvailability(email) {
+  if (USE_MOCK_API) {
+    return mockCheckEmailAvailability(email);
+  }
+  const { data } = await httpClient.get('/availability/email', {
+    params: { email },
+  });
+  return data;
+}
+
+export async function registerUser(userData) {
+  if (USE_MOCK_API) {
+    return mockRegisterUser(userData);
+  }
+  const { data } = await httpClient.post('/auth/register', userData);
+  return data;
+}
+
+export async function loginUser(credentials) {
+  if (USE_MOCK_API) {
+    return mockLoginUser(credentials);
+  }
+  const { data } = await httpClient.post('/auth/login', credentials);
+  return data;
+}
+
+export function logoutUser() {
+  clearDemoSession();
+}
+
+export function getCurrentSession() {
+  return getDemoSession();
+}
+
+export function getDashboardData() {
+  return getDemoDashboardData();
+}
+</code></pre>
+              </details>
+            
+            </div>
+          </section>
+        
+
+          <section class="batch-section" id="batch-3">
+            <div class="batch-header">
+              <h3>Batch 3 — Common Reusable Components</h3>
+              <span class="batch-meta">Generated on December 21, 2026 · 8 file(s)</span>
+            </div>
+            <div class="batch-list">
+              
+              <details class="code-card" id="file-src-components-common-LoadingSpinner-jsx" data-filename="src/components/common/loadingspinner.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/LoadingSpinner.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>10 lines · 234 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { Loader2 } from 'lucide-react';
+
+export default function LoadingSpinner({ className = 'w-4 h-4 text-indigo-600' }) {
+  return (
+    &lt;Loader2
+      className={`animate-spin ${className}`}
+      aria-hidden="true"
+    /&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-common-ErrorMessage-jsx" data-filename="src/components/common/errormessage.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/ErrorMessage.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>15 lines · 440 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { AlertCircle } from 'lucide-react';
+
+export default function ErrorMessage({ message, className = '' }) {
+  if (!message) return null;
+
+  return (
+    &lt;div
+      role="alert"
+      className={`flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 ${className}`}
+    &gt;
+      &lt;AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" /&gt;
+      &lt;span&gt;{message}&lt;/span&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-common-InputField-jsx" data-filename="src/components/common/inputfield.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/InputField.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>74 lines · 2,172 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { forwardRef } from 'react';
+
+const InputField = forwardRef(function InputField(
+  {
+    id,
+    name,
+    label,
+    type = 'text',
+    value,
+    onChange,
+    onBlur,
+    placeholder,
+    autoComplete,
+    disabled = false,
+    required = false,
+    leftIcon: LeftIcon,
+    rightElement,
+    borderClass = 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20',
+    error,
+    helperContent,
+    inputClassName = '',
+  },
+  ref
+) {
+  return (
+    &lt;div className="w-full"&gt;
+      {label &amp;&amp; (
+        &lt;label
+          htmlFor={id || name}
+          className="mb-1.5 flex items-center justify-between text-sm font-medium text-slate-700"
+        &gt;
+          &lt;span&gt;
+            {label}
+            {required &amp;&amp; &lt;span className="ml-0.5 text-red-500"&gt;*&lt;/span&gt;}
+          &lt;/span&gt;
+        &lt;/label&gt;
+      )}
+      &lt;div className="relative flex items-center"&gt;
+        {LeftIcon &amp;&amp; (
+          &lt;div className="pointer-events-none absolute left-3 flex items-center text-slate-400"&gt;
+            &lt;LeftIcon className="h-4 w-4" aria-hidden="true" /&gt;
+          &lt;/div&gt;
+        )}
+        &lt;input
+          ref={ref}
+          id={id || name}
+          name={name}
+          type={type}
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          disabled={disabled}
+          required={required}
+          className={`block w-full rounded-lg border bg-white py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${
+            LeftIcon ? 'pl-9' : 'pl-3.5'
+          } ${rightElement ? 'pr-10' : 'pr-3.5'} ${borderClass} ${inputClassName}`}
+        /&gt;
+        {rightElement &amp;&amp; (
+          &lt;div className="absolute right-3 flex items-center"&gt;{rightElement}&lt;/div&gt;
+        )}
+      &lt;/div&gt;
+      {error &amp;&amp; (
+        &lt;p className="mt-1.5 text-xs font-medium text-red-600" role="alert"&gt;
+          {error}
+        &lt;/p&gt;
+      )}
+      {helperContent &amp;&amp; &lt;div className="mt-1.5"&gt;{helperContent}&lt;/div&gt;}
+    &lt;/div&gt;
+  );
+});
+
+export default InputField;
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-common-AvailabilityStatus-jsx" data-filename="src/components/common/availabilitystatus.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/AvailabilityStatus.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>79 lines · 2,207 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  RotateCw,
+  XCircle,
+} from 'lucide-react';
+import LoadingSpinner from './LoadingSpinner';
+import { AVAILABILITY_STATUS } from '../../utils/constants';
+
+const STATUS_STYLES = {
+  [AVAILABILITY_STATUS.IDLE]: {
+    text: 'text-slate-500',
+    icon: Info,
+    iconColor: 'text-slate-400',
+  },
+  [AVAILABILITY_STATUS.INVALID]: {
+    text: 'text-amber-700',
+    icon: AlertTriangle,
+    iconColor: 'text-amber-500',
+  },
+  [AVAILABILITY_STATUS.CHECKING]: {
+    text: 'text-indigo-600',
+    icon: null,
+    iconColor: 'text-indigo-600',
+  },
+  [AVAILABILITY_STATUS.AVAILABLE]: {
+    text: 'text-emerald-700 font-medium',
+    icon: CheckCircle2,
+    iconColor: 'text-emerald-600',
+  },
+  [AVAILABILITY_STATUS.TAKEN]: {
+    text: 'text-red-600 font-medium',
+    icon: XCircle,
+    iconColor: 'text-red-500',
+  },
+  [AVAILABILITY_STATUS.ERROR]: {
+    text: 'text-orange-700 font-medium',
+    icon: AlertTriangle,
+    iconColor: 'text-orange-500',
+  },
+};
+
+export default function AvailabilityStatus({ status, message, onRetry }) {
+  const config = STATUS_STYLES[status] || STATUS_STYLES[AVAILABILITY_STATUS.IDLE];
+  const Icon = config.icon;
+
+  return (
+    &lt;div
+      className={`flex items-start justify-between gap-2 text-xs leading-relaxed ${config.text}`}
+      aria-live="polite"
+    &gt;
+      &lt;div className="flex items-start gap-1.5"&gt;
+        {status === AVAILABILITY_STATUS.CHECKING ? (
+          &lt;LoadingSpinner className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" /&gt;
+        ) : (
+          Icon &amp;&amp; (
+            &lt;Icon
+              className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${config.iconColor}`}
+              aria-hidden="true"
+            /&gt;
+          )
+        )}
+        &lt;span&gt;{message}&lt;/span&gt;
+      &lt;/div&gt;
+
+      {status === AVAILABILITY_STATUS.ERROR &amp;&amp; onRetry &amp;&amp; (
+        &lt;button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex shrink-0 items-center gap-1 rounded border border-orange-200 bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-700 transition-colors hover:bg-orange-100"
+        &gt;
+          &lt;RotateCw className="h-3 w-3" /&gt;
+          Retry
+        &lt;/button&gt;
+      )}
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-common-SuccessModal-jsx" data-filename="src/components/common/successmodal.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/SuccessModal.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>76 lines · 3,145 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { ArrowRight, CheckCircle2, Mail, ShieldCheck, User, X } from 'lucide-react';
+
+export default function SuccessModal({ isOpen, user, onGoToDashboard, onClose }) {
+  if (!isOpen || !user) return null;
+
+  return (
+    &lt;div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="success-modal-title"
+    &gt;
+      &lt;div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated sm:p-7"&gt;
+        &lt;button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+          aria-label="Close modal"
+        &gt;
+          &lt;X className="h-4 w-4" /&gt;
+        &lt;/button&gt;
+
+        &lt;div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 ring-8 ring-emerald-50/60"&gt;
+          &lt;CheckCircle2 className="h-6 w-6 text-emerald-600" /&gt;
+        &lt;/div&gt;
+
+        &lt;h3
+          id="success-modal-title"
+          className="text-center text-lg font-semibold text-slate-900"
+        &gt;
+          Account created successfully
+        &lt;/h3&gt;
+        &lt;p className="mt-1.5 text-center text-sm text-slate-600"&gt;
+          Your demo account passed final uniqueness verification and is ready to use.
+        &lt;/p&gt;
+
+        &lt;div className="mt-5 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4"&gt;
+          &lt;div className="flex items-center justify-between text-sm"&gt;
+            &lt;span className="flex items-center gap-2 text-slate-500"&gt;
+              &lt;User className="h-4 w-4 text-slate-400" /&gt;
+              Username
+            &lt;/span&gt;
+            &lt;span className="font-mono text-xs font-semibold text-slate-900"&gt;
+              @{user.username}
+            &lt;/span&gt;
+          &lt;/div&gt;
+          &lt;div className="flex items-center justify-between text-sm"&gt;
+            &lt;span className="flex items-center gap-2 text-slate-500"&gt;
+              &lt;Mail className="h-4 w-4 text-slate-400" /&gt;
+              Email
+            &lt;/span&gt;
+            &lt;span className="truncate pl-4 text-xs font-medium text-slate-900"&gt;
+              {user.email}
+            &lt;/span&gt;
+          &lt;/div&gt;
+          &lt;div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-xs text-slate-500"&gt;
+            &lt;span className="flex items-center gap-1.5"&gt;
+              &lt;ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /&gt;
+              Demo Account ID
+            &lt;/span&gt;
+            &lt;span className="font-mono font-medium text-slate-700"&gt;{user.id}&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;button
+          type="button"
+          onClick={onGoToDashboard}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20"
+        &gt;
+          Go to Dashboard
+          &lt;ArrowRight className="h-4 w-4" /&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-common-Navbar-jsx" data-filename="src/components/common/navbar.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/Navbar.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>162 lines · 6,107 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Network,
+  ShieldCheck,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { logoutUser } from '../../services/api';
+
+export default function Navbar({ user, onLogout }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogout = () =&gt; {
+    logoutUser();
+    if (onLogout) onLogout();
+    toast.success('Signed out of demo session.');
+    setMobileMenuOpen(false);
+    navigate('/login');
+  };
+
+  const navLinkClass = ({ isActive }) =&gt;
+    `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+      isActive
+        ? 'bg-indigo-50 text-indigo-700'
+        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+    }`;
+
+  return (
+    &lt;header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm"&gt;
+      &lt;div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8"&gt;
+        &lt;Link to="/" className="flex items-center gap-2.5"&gt;
+          &lt;div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm"&gt;
+            &lt;ShieldCheck className="h-4.5 w-4.5" /&gt;
+          &lt;/div&gt;
+          &lt;div className="flex items-center gap-2"&gt;
+            &lt;span className="text-base font-semibold tracking-tight text-slate-900"&gt;
+              AccountCheck
+            &lt;/span&gt;
+            &lt;span className="hidden rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700 sm:inline-flex"&gt;
+              Demo
+            &lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/Link&gt;
+
+        {/* Desktop Nav */}
+        &lt;nav className="hidden items-center gap-1 md:flex" aria-label="Primary"&gt;
+          &lt;NavLink to="/" end className={navLinkClass}&gt;
+            &lt;UserPlus className="h-4 w-4" /&gt;
+            Signup
+          &lt;/NavLink&gt;
+          &lt;NavLink to="/system-info" className={navLinkClass}&gt;
+            &lt;Network className="h-4 w-4" /&gt;
+            System Info
+          &lt;/NavLink&gt;
+          {user ? (
+            &lt;&gt;
+              &lt;NavLink to="/dashboard" className={navLinkClass}&gt;
+                &lt;LayoutDashboard className="h-4 w-4" /&gt;
+                Dashboard
+              &lt;/NavLink&gt;
+              &lt;div className="ml-2 flex items-center gap-2 border-l border-slate-200 pl-3"&gt;
+                &lt;span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-medium text-slate-700"&gt;
+                  @{user.username}
+                &lt;/span&gt;
+                &lt;button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                &gt;
+                  &lt;LogOut className="h-3.5 w-3.5" /&gt;
+                  Sign out
+                &lt;/button&gt;
+              &lt;/div&gt;
+            &lt;/&gt;
+          ) : (
+            &lt;Link
+              to="/login"
+              className="ml-2 inline-flex items-center rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            &gt;
+              Sign in
+            &lt;/Link&gt;
+          )}
+        &lt;/nav&gt;
+
+        {/* Mobile menu button */}
+        &lt;button
+          type="button"
+          onClick={() =&gt; setMobileMenuOpen((prev) =&gt; !prev)}
+          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileMenuOpen}
+        &gt;
+          {mobileMenuOpen ? &lt;X className="h-5 w-5" /&gt; : &lt;Menu className="h-5 w-5" /&gt;}
+        &lt;/button&gt;
+      &lt;/div&gt;
+
+      {/* Mobile Dropdown */}
+      {mobileMenuOpen &amp;&amp; (
+        &lt;div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden"&gt;
+          &lt;div className="flex flex-col gap-1"&gt;
+            &lt;NavLink
+              to="/"
+              end
+              className={navLinkClass}
+              onClick={() =&gt; setMobileMenuOpen(false)}
+            &gt;
+              &lt;UserPlus className="h-4 w-4" /&gt;
+              Signup
+            &lt;/NavLink&gt;
+            &lt;NavLink
+              to="/system-info"
+              className={navLinkClass}
+              onClick={() =&gt; setMobileMenuOpen(false)}
+            &gt;
+              &lt;Network className="h-4 w-4" /&gt;
+              System Info
+            &lt;/NavLink&gt;
+            {user ? (
+              &lt;&gt;
+                &lt;NavLink
+                  to="/dashboard"
+                  className={navLinkClass}
+                  onClick={() =&gt; setMobileMenuOpen(false)}
+                &gt;
+                  &lt;LayoutDashboard className="h-4 w-4" /&gt;
+                  Dashboard
+                &lt;/NavLink&gt;
+                &lt;div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-3"&gt;
+                  &lt;span className="font-mono text-xs font-medium text-slate-700"&gt;
+                    @{user.username}
+                  &lt;/span&gt;
+                  &lt;button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
+                  &gt;
+                    &lt;LogOut className="h-3.5 w-3.5" /&gt;
+                    Sign out
+                  &lt;/button&gt;
+                &lt;/div&gt;
+              &lt;/&gt;
+            ) : (
+              &lt;Link
+                to="/login"
+                onClick={() =&gt; setMobileMenuOpen(false)}
+                className="mt-1 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800"
+              &gt;
+                Sign in
+              &lt;/Link&gt;
+            )}
+          &lt;/div&gt;
+        &lt;/div&gt;
+      )}
+    &lt;/header&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-common-Footer-jsx" data-filename="src/components/common/footer.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/Footer.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>28 lines · 1,141 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { Link } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
+
+export default function Footer() {
+  return (
+    &lt;footer className="border-t border-slate-200 bg-white"&gt;
+      &lt;div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8"&gt;
+        &lt;div className="flex items-center gap-2"&gt;
+          &lt;ShieldCheck className="h-4 w-4 text-indigo-600" /&gt;
+          &lt;span className="font-medium text-slate-700"&gt;AccountCheck&lt;/span&gt;
+          &lt;span className="text-slate-300"&gt;|&lt;/span&gt;
+          &lt;span&gt;Frontend Demo Mode — Simulated API &amp;amp; data only&lt;/span&gt;
+        &lt;/div&gt;
+        &lt;div className="flex items-center gap-4"&gt;
+          &lt;Link to="/" className="transition-colors hover:text-slate-900"&gt;
+            Signup
+          &lt;/Link&gt;
+          &lt;Link to="/system-info" className="transition-colors hover:text-slate-900"&gt;
+            Proposed Architecture
+          &lt;/Link&gt;
+          &lt;Link to="/login" className="transition-colors hover:text-slate-900"&gt;
+            Sign in
+          &lt;/Link&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/footer&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-common-ProtectedRoute-jsx" data-filename="src/components/common/protectedroute.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/common/ProtectedRoute.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>8 lines · 192 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { Navigate } from 'react-router-dom';
+
+export default function ProtectedRoute({ user, children }) {
+  if (!user) {
+    return &lt;Navigate to="/login" replace /&gt;;
+  }
+  return children;
+}
+</code></pre>
+              </details>
+            
+            </div>
+          </section>
+        
+
+          <section class="batch-section" id="batch-4">
+            <div class="batch-header">
+              <h3>Batch 4 — Signup, Dashboard &amp; System Components</h3>
+              <span class="batch-meta">Generated on December 21, 2026 · 8 file(s)</span>
+            </div>
+            <div class="batch-list">
+              
+              <details class="code-card" id="file-src-components-signup-UsernameChecker-jsx" data-filename="src/components/signup/usernamechecker.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/signup/UsernameChecker.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>97 lines · 3,257 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { AtSign, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import InputField from '../common/InputField';
+import LoadingSpinner from '../common/LoadingSpinner';
+import AvailabilityStatus from '../common/AvailabilityStatus';
+import {
+  AVAILABILITY_STATUS,
+  AVAILABLE_USERNAME_EXAMPLES,
+} from '../../utils/constants';
+
+function getBorderClass(status) {
+  switch (status) {
+    case AVAILABILITY_STATUS.AVAILABLE:
+      return 'border-emerald-400 focus:border-emerald-500 focus:ring-emerald-500/20';
+    case AVAILABILITY_STATUS.TAKEN:
+      return 'border-red-400 focus:border-red-500 focus:ring-red-500/20';
+    case AVAILABILITY_STATUS.INVALID:
+    case AVAILABILITY_STATUS.ERROR:
+      return 'border-orange-400 focus:border-orange-500 focus:ring-orange-500/20';
+    default:
+      return 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20';
+  }
+}
+
+export default function UsernameChecker({
+  value,
+  onChange,
+  status,
+  message,
+  onRetry,
+  disabled = false,
+}) {
+  const renderRightIcon = () =&gt; {
+    switch (status) {
+      case AVAILABILITY_STATUS.CHECKING:
+        return &lt;LoadingSpinner className="h-4 w-4 text-indigo-600" /&gt;;
+      case AVAILABILITY_STATUS.AVAILABLE:
+        return &lt;CheckCircle2 className="h-4 w-4 text-emerald-600" /&gt;;
+      case AVAILABILITY_STATUS.TAKEN:
+        return &lt;XCircle className="h-4 w-4 text-red-500" /&gt;;
+      case AVAILABILITY_STATUS.INVALID:
+      case AVAILABILITY_STATUS.ERROR:
+        return &lt;AlertTriangle className="h-4 w-4 text-orange-500" /&gt;;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    &lt;InputField
+      id="username"
+      name="username"
+      label="Username"
+      value={value}
+      onChange={(e) =&gt; onChange(e.target.value)}
+      placeholder="Enter username"
+      autoComplete="username"
+      disabled={disabled}
+      required
+      leftIcon={AtSign}
+      rightElement={renderRightIcon()}
+      borderClass={getBorderClass(status)}
+      inputClassName="font-mono text-[13px]"
+      helperContent={
+        &lt;div className="space-y-1.5"&gt;
+          &lt;AvailabilityStatus
+            status={status}
+            message={message}
+            onRetry={onRetry}
+          /&gt;
+          {status === AVAILABILITY_STATUS.IDLE &amp;&amp; (
+            &lt;div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-slate-500"&gt;
+              &lt;span&gt;Try:&lt;/span&gt;
+              {AVAILABLE_USERNAME_EXAMPLES.slice(0, 2).map((example) =&gt; (
+                &lt;button
+                  key={example}
+                  type="button"
+                  onClick={() =&gt; onChange(example)}
+                  className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700"
+                &gt;
+                  {example}
+                &lt;/button&gt;
+              ))}
+              &lt;button
+                type="button"
+                onClick={() =&gt; onChange('admin')}
+                className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[10px] text-red-700 transition-colors hover:bg-red-100"
+                title="Test a taken username"
+              &gt;
+                admin (taken)
+              &lt;/button&gt;
+            &lt;/div&gt;
+          )}
+        &lt;/div&gt;
+      }
+    /&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-signup-EmailChecker-jsx" data-filename="src/components/signup/emailchecker.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/signup/EmailChecker.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>65 lines · 2,061 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { Mail, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import InputField from '../common/InputField';
+import LoadingSpinner from '../common/LoadingSpinner';
+import AvailabilityStatus from '../common/AvailabilityStatus';
+import { AVAILABILITY_STATUS } from '../../utils/constants';
+
+function getBorderClass(status) {
+  switch (status) {
+    case AVAILABILITY_STATUS.AVAILABLE:
+      return 'border-emerald-400 focus:border-emerald-500 focus:ring-emerald-500/20';
+    case AVAILABILITY_STATUS.TAKEN:
+      return 'border-red-400 focus:border-red-500 focus:ring-red-500/20';
+    case AVAILABILITY_STATUS.INVALID:
+    case AVAILABILITY_STATUS.ERROR:
+      return 'border-orange-400 focus:border-orange-500 focus:ring-orange-500/20';
+    default:
+      return 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20';
+  }
+}
+
+export default function EmailChecker({
+  value,
+  onChange,
+  status,
+  message,
+  onRetry,
+  disabled = false,
+}) {
+  const renderRightIcon = () =&gt; {
+    switch (status) {
+      case AVAILABILITY_STATUS.CHECKING:
+        return &lt;LoadingSpinner className="h-4 w-4 text-indigo-600" /&gt;;
+      case AVAILABILITY_STATUS.AVAILABLE:
+        return &lt;CheckCircle2 className="h-4 w-4 text-emerald-600" /&gt;;
+      case AVAILABILITY_STATUS.TAKEN:
+        return &lt;XCircle className="h-4 w-4 text-red-500" /&gt;;
+      case AVAILABILITY_STATUS.INVALID:
+      case AVAILABILITY_STATUS.ERROR:
+        return &lt;AlertTriangle className="h-4 w-4 text-orange-500" /&gt;;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    &lt;InputField
+      id="email"
+      name="email"
+      type="email"
+      label="Email Address"
+      value={value}
+      onChange={(e) =&gt; onChange(e.target.value)}
+      placeholder="Enter email address"
+      autoComplete="email"
+      disabled={disabled}
+      required
+      leftIcon={Mail}
+      rightElement={renderRightIcon()}
+      borderClass={getBorderClass(status)}
+      helperContent={
+        &lt;AvailabilityStatus status={status} message={message} onRetry={onRetry} /&gt;
+      }
+    /&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-signup-PasswordInput-jsx" data-filename="src/components/signup/passwordinput.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/signup/PasswordInput.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>50 lines · 1,285 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useState } from 'react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
+import InputField from '../common/InputField';
+
+export default function PasswordInput({
+  id,
+  name,
+  label,
+  value,
+  onChange,
+  placeholder = 'Enter password',
+  autoComplete = 'new-password',
+  disabled = false,
+  required = true,
+  error,
+  helperContent,
+  borderClass,
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    &lt;InputField
+      id={id}
+      name={name}
+      type={visible ? 'text' : 'password'}
+      label={label}
+      value={value}
+      onChange={(e) =&gt; onChange(e.target.value)}
+      placeholder={placeholder}
+      autoComplete={autoComplete}
+      disabled={disabled}
+      required={required}
+      leftIcon={Lock}
+      error={error}
+      helperContent={helperContent}
+      borderClass={borderClass}
+      rightElement={
+        &lt;button
+          type="button"
+          onClick={() =&gt; setVisible((prev) =&gt; !prev)}
+          className="rounded p-0.5 text-slate-400 transition-colors hover:text-slate-600 focus:outline-none"
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          tabIndex={-1}
+        &gt;
+          {visible ? &lt;EyeOff className="h-4 w-4" /&gt; : &lt;Eye className="h-4 w-4" /&gt;}
+        &lt;/button&gt;
+      }
+    /&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-signup-PasswordStrength-jsx" data-filename="src/components/signup/passwordstrength.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/signup/PasswordStrength.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>47 lines · 1,599 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { Check, Circle } from 'lucide-react';
+import { evaluatePasswordStrength } from '../../utils/validators';
+
+export default function PasswordStrength({ password = '' }) {
+  const { requirements, score, label, color, textColor } =
+    evaluatePasswordStrength(password);
+
+  return (
+    &lt;div className="space-y-2 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3"&gt;
+      &lt;div className="flex items-center justify-between text-xs"&gt;
+        &lt;span className="font-medium text-slate-600"&gt;Password strength&lt;/span&gt;
+        &lt;span className={`font-semibold ${textColor}`}&gt;
+          {password ? label : 'Enter password'}
+        &lt;/span&gt;
+      &lt;/div&gt;
+
+      &lt;div className="grid grid-cols-4 gap-1.5" aria-hidden="true"&gt;
+        {[1, 2, 3, 4].map((segment) =&gt; (
+          &lt;div
+            key={segment}
+            className={`h-1.5 rounded-full transition-colors duration-200 ${
+              password &amp;&amp; segment &lt;= score ? color : 'bg-slate-200'
+            }`}
+          /&gt;
+        ))}
+      &lt;/div&gt;
+
+      &lt;ul className="grid grid-cols-1 gap-1 pt-0.5 sm:grid-cols-2"&gt;
+        {requirements.map((req) =&gt; (
+          &lt;li
+            key={req.id}
+            className={`flex items-center gap-1.5 text-[11px] ${
+              req.met ? 'text-emerald-700' : 'text-slate-500'
+            }`}
+          &gt;
+            {req.met ? (
+              &lt;Check className="h-3 w-3 shrink-0 text-emerald-600" /&gt;
+            ) : (
+              &lt;Circle className="h-2.5 w-2.5 shrink-0 text-slate-300" /&gt;
+            )}
+            &lt;span&gt;{req.label}&lt;/span&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-signup-SignupForm-jsx" data-filename="src/components/signup/signupform.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/signup/SignupForm.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>286 lines · 9,228 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { User, ArrowRight, CheckCircle2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import InputField from '../common/InputField';
+import ErrorMessage from '../common/ErrorMessage';
+import LoadingSpinner from '../common/LoadingSpinner';
+import SuccessModal from '../common/SuccessModal';
+import UsernameChecker from './UsernameChecker';
+import EmailChecker from './EmailChecker';
+import PasswordInput from './PasswordInput';
+import PasswordStrength from './PasswordStrength';
+import useAvailabilityCheck from '../../hooks/useAvailabilityCheck';
+import {
+  checkEmailAvailability,
+  checkUsernameAvailability,
+  registerUser,
+} from '../../services/api';
+import { EMAIL_MESSAGES, USERNAME_MESSAGES } from '../../utils/constants';
+import {
+  evaluatePasswordStrength,
+  validateEmail,
+  validateFullName,
+  validateUsername,
+} from '../../utils/validators';
+
+export default function SignupForm({ onAuthSuccess }) {
+  const navigate = useNavigate();
+
+  const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  const [formError, setFormError] = useState('');
+  const [fullNameError, setFullNameError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [registeredUser, setRegisteredUser] = useState(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  const usernameCheck = useAvailabilityCheck({
+    value: username,
+    validator: validateUsername,
+    checker: checkUsernameAvailability,
+    messages: USERNAME_MESSAGES,
+  });
+
+  const emailCheck = useAvailabilityCheck({
+    value: email,
+    validator: validateEmail,
+    checker: checkEmailAvailability,
+    messages: EMAIL_MESSAGES,
+  });
+
+  const passwordStrength = evaluatePasswordStrength(password);
+  const passwordsMatch = confirmPassword.length &gt; 0 &amp;&amp; password === confirmPassword;
+  const passwordMismatch = confirmPassword.length &gt; 0 &amp;&amp; password !== confirmPassword;
+
+  const canSubmit =
+    !isSubmitting &amp;&amp;
+    fullName.trim().length &gt;= 2 &amp;&amp;
+    usernameCheck.isConfirmedAvailable &amp;&amp;
+    emailCheck.isConfirmedAvailable &amp;&amp;
+    passwordStrength.isValid &amp;&amp;
+    passwordsMatch;
+
+  const handleSubmit = async (e) =&gt; {
+    e.preventDefault();
+    setFormError('');
+    setFullNameError('');
+
+    const nameValidation = validateFullName(fullName);
+    if (!nameValidation.valid) {
+      setFullNameError(nameValidation.message);
+      return;
+    }
+
+    if (!usernameCheck.isConfirmedAvailable) {
+      setFormError('Please wait until username availability is confirmed as available.');
+      return;
+    }
+
+    if (!emailCheck.isConfirmedAvailable) {
+      setFormError('Please wait until email availability is confirmed as available.');
+      return;
+    }
+
+    if (!passwordStrength.isValid) {
+      setFormError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setFormError('Passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await registerUser({
+        fullName,
+        username,
+        email,
+        password,
+      });
+
+      if (!response.success) {
+        setFormError(response.message || 'Registration failed. Please try again.');
+        toast.error(response.message || 'Registration failed.');
+        if (response.field === 'username') {
+          usernameCheck.retry();
+        } else if (response.field === 'email') {
+          emailCheck.retry();
+        }
+        return;
+      }
+
+      toast.success('Account created successfully!');
+      setRegisteredUser(response.user);
+      setShowSuccessModal(true);
+      if (onAuthSuccess) {
+        onAuthSuccess(response.user);
+      }
+    } catch {
+      setFormError('A network error occurred while creating your account. Please try again.');
+      toast.error('Unable to complete registration.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoToDashboard = () =&gt; {
+    setShowSuccessModal(false);
+    navigate('/dashboard');
+  };
+
+  return (
+    &lt;&gt;
+      &lt;div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated sm:p-8"&gt;
+        &lt;div className="mb-6"&gt;
+          &lt;h2 className="text-xl font-semibold tracking-tight text-slate-900"&gt;
+            Create your account
+          &lt;/h2&gt;
+          &lt;p className="mt-1 text-sm text-slate-500"&gt;
+            Check your details and get started.
+          &lt;/p&gt;
+        &lt;/div&gt;
+
+        &lt;form onSubmit={handleSubmit} className="space-y-4" noValidate&gt;
+          {formError &amp;&amp; &lt;ErrorMessage message={formError} /&gt;}
+
+          &lt;InputField
+            id="fullName"
+            name="fullName"
+            label="Full Name"
+            value={fullName}
+            onChange={(e) =&gt; {
+              setFullName(e.target.value);
+              if (fullNameError) setFullNameError('');
+            }}
+            placeholder="Enter your full name"
+            autoComplete="name"
+            disabled={isSubmitting}
+            required
+            leftIcon={User}
+            error={fullNameError}
+          /&gt;
+
+          &lt;UsernameChecker
+            value={username}
+            onChange={(val) =&gt; {
+              setUsername(val);
+              if (formError) setFormError('');
+            }}
+            status={usernameCheck.status}
+            message={usernameCheck.message}
+            onRetry={usernameCheck.retry}
+            disabled={isSubmitting}
+          /&gt;
+
+          &lt;EmailChecker
+            value={email}
+            onChange={(val) =&gt; {
+              setEmail(val);
+              if (formError) setFormError('');
+            }}
+            status={emailCheck.status}
+            message={emailCheck.message}
+            onRetry={emailCheck.retry}
+            disabled={isSubmitting}
+          /&gt;
+
+          &lt;div className="space-y-2.5"&gt;
+            &lt;PasswordInput
+              id="password"
+              name="password"
+              label="Password"
+              value={password}
+              onChange={(val) =&gt; {
+                setPassword(val);
+                if (formError) setFormError('');
+              }}
+              placeholder="Create a strong password"
+              autoComplete="new-password"
+              disabled={isSubmitting}
+              required
+            /&gt;
+            {password.length &gt; 0 &amp;&amp; &lt;PasswordStrength password={password} /&gt;}
+          &lt;/div&gt;
+
+          &lt;PasswordInput
+            id="confirmPassword"
+            name="confirmPassword"
+            label="Confirm Password"
+            value={confirmPassword}
+            onChange={(val) =&gt; {
+              setConfirmPassword(val);
+              if (formError) setFormError('');
+            }}
+            placeholder="Re-enter your password"
+            autoComplete="new-password"
+            disabled={isSubmitting}
+            required
+            borderClass={
+              passwordMismatch
+                ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                : passwordsMatch
+                  ? 'border-emerald-400 focus:border-emerald-500 focus:ring-emerald-500/20'
+                  : undefined
+            }
+            error={passwordMismatch ? 'Passwords do not match.' : ''}
+            helperContent={
+              passwordsMatch ? (
+                &lt;p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700"&gt;
+                  &lt;CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /&gt;
+                  Passwords match
+                &lt;/p&gt;
+              ) : null
+            }
+          /&gt;
+
+          &lt;button
+            type="submit"
+            disabled={!canSubmit}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-indigo-300"
+          &gt;
+            {isSubmitting ? (
+              &lt;&gt;
+                &lt;LoadingSpinner className="h-4 w-4 text-white" /&gt;
+                Creating your account...
+              &lt;/&gt;
+            ) : (
+              &lt;&gt;
+                Create Account
+                &lt;ArrowRight className="h-4 w-4" /&gt;
+              &lt;/&gt;
+            )}
+          &lt;/button&gt;
+
+          &lt;p className="pt-1 text-center text-[11px] leading-relaxed text-slate-500"&gt;
+            By creating an account, you agree to our Terms and Privacy Policy.
+          &lt;/p&gt;
+        &lt;/form&gt;
+
+        &lt;div className="mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600"&gt;
+          Already have an account?{' '}
+          &lt;Link
+            to="/login"
+            className="font-semibold text-indigo-600 transition-colors hover:text-indigo-700"
+          &gt;
+            Sign in
+          &lt;/Link&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;SuccessModal
+        isOpen={showSuccessModal}
+        user={registeredUser}
+        onGoToDashboard={handleGoToDashboard}
+        onClose={() =&gt; setShowSuccessModal(false)}
+      /&gt;
+    &lt;/&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-dashboard-DashboardStats-jsx" data-filename="src/components/dashboard/dashboardstats.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/dashboard/DashboardStats.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>57 lines · 1,816 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { CheckCircle2, MailCheck, Search, Users } from 'lucide-react';
+
+export default function DashboardStats({ stats }) {
+  const cards = [
+    {
+      label: 'Total Demo Accounts',
+      value: stats.totalAccounts.toLocaleString(),
+      icon: Users,
+      accent: 'bg-indigo-50 text-indigo-600',
+    },
+    {
+      label: 'Username Checks',
+      value: stats.usernameChecks.toLocaleString(),
+      icon: Search,
+      accent: 'bg-blue-50 text-blue-600',
+    },
+    {
+      label: 'Email Checks',
+      value: stats.emailChecks.toLocaleString(),
+      icon: MailCheck,
+      accent: 'bg-slate-100 text-slate-700',
+    },
+    {
+      label: 'Successful Registrations',
+      value: stats.successfulRegistrations.toLocaleString(),
+      icon: CheckCircle2,
+      accent: 'bg-emerald-50 text-emerald-600',
+    },
+  ];
+
+  return (
+    &lt;div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"&gt;
+      {cards.map((card) =&gt; {
+        const Icon = card.icon;
+        return (
+          &lt;div
+            key={card.label}
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-card transition-shadow hover:shadow-md"
+          &gt;
+            &lt;div className="flex items-center justify-between"&gt;
+              &lt;span className="text-xs font-medium text-slate-500"&gt;{card.label}&lt;/span&gt;
+              &lt;div
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.accent}`}
+              &gt;
+                &lt;Icon className="h-4 w-4" aria-hidden="true" /&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+            &lt;p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900"&gt;
+              {card.value}
+            &lt;/p&gt;
+            &lt;p className="mt-1 text-[11px] text-slate-400"&gt;Simulated demo metric&lt;/p&gt;
+          &lt;/div&gt;
+        );
+      })}
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-dashboard-RecentChecksTable-jsx" data-filename="src/components/dashboard/recentcheckstable.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/dashboard/RecentChecksTable.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>71 lines · 3,099 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { formatRelativeTime } from '../../utils/validators';
+
+export default function RecentChecksTable({ checks = [] }) {
+  return (
+    &lt;div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card"&gt;
+      &lt;div className="flex items-center justify-between border-b border-slate-200 px-5 py-4"&gt;
+        &lt;div&gt;
+          &lt;h2 className="text-sm font-semibold text-slate-900"&gt;
+            Recent Availability Checks
+          &lt;/h2&gt;
+          &lt;p className="mt-0.5 text-xs text-slate-500"&gt;
+            Simulated lookup history including your session checks.
+          &lt;/p&gt;
+        &lt;/div&gt;
+        &lt;span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600"&gt;
+          {checks.length} records
+        &lt;/span&gt;
+      &lt;/div&gt;
+
+      &lt;div className="overflow-x-auto"&gt;
+        &lt;table className="min-w-full divide-y divide-slate-200 text-left text-sm"&gt;
+          &lt;thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500"&gt;
+            &lt;tr&gt;
+              &lt;th scope="col" className="px-5 py-3"&gt;
+                Username
+              &lt;/th&gt;
+              &lt;th scope="col" className="px-5 py-3"&gt;
+                Status
+              &lt;/th&gt;
+              &lt;th scope="col" className="px-5 py-3"&gt;
+                Time
+              &lt;/th&gt;
+            &lt;/tr&gt;
+          &lt;/thead&gt;
+          &lt;tbody className="divide-y divide-slate-100 bg-white"&gt;
+            {checks.map((item) =&gt; {
+              const isAvailable = item.status === 'available';
+              return (
+                &lt;tr key={item.id} className="transition-colors hover:bg-slate-50/80"&gt;
+                  &lt;td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-medium text-slate-900"&gt;
+                    {item.username}
+                  &lt;/td&gt;
+                  &lt;td className="whitespace-nowrap px-5 py-3.5"&gt;
+                    {isAvailable ? (
+                      &lt;span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700"&gt;
+                        &lt;CheckCircle2 className="h-3 w-3" /&gt;
+                        Available
+                      &lt;/span&gt;
+                    ) : (
+                      &lt;span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700"&gt;
+                        &lt;XCircle className="h-3 w-3" /&gt;
+                        Taken
+                      &lt;/span&gt;
+                    )}
+                  &lt;/td&gt;
+                  &lt;td className="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500"&gt;
+                    &lt;span className="inline-flex items-center gap-1.5"&gt;
+                      &lt;Clock className="h-3 w-3 text-slate-400" /&gt;
+                      {item.timestamp ? formatRelativeTime(item.timestamp) : item.timeLabel}
+                    &lt;/span&gt;
+                  &lt;/td&gt;
+                &lt;/tr&gt;
+              );
+            })}
+          &lt;/tbody&gt;
+        &lt;/table&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-components-system-SystemArchitecture-jsx" data-filename="src/components/system/systemarchitecture.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/components/system/SystemArchitecture.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>126 lines · 5,020 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import {
+  ArrowRight,
+  Database,
+  Globe,
+  Layers,
+  Monitor,
+  Server,
+  ShieldCheck,
+  Zap,
+} from 'lucide-react';
+import { ARCHITECTURE_COMPONENTS } from '../../utils/constants';
+
+const COMPONENT_ICONS = {
+  react: Monitor,
+  gateway: Globe,
+  nodejs: Server,
+  redis: Zap,
+  cockroachdb: Database,
+  replication: Layers,
+};
+
+const FLOW_STEPS = [
+  { label: 'User', sub: 'React UI' },
+  { label: 'API Gateway', sub: 'Rate limit' },
+  { label: 'Node.js', sub: 'Validation' },
+  { label: 'Redis', sub: 'Cache check' },
+  { label: 'CockroachDB', sub: 'UNIQUE constraint' },
+];
+
+export default function SystemArchitecture() {
+  return (
+    &lt;div className="space-y-8"&gt;
+      {/* Flow Diagram */}
+      &lt;div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"&gt;
+        &lt;div className="mb-5 flex flex-wrap items-center justify-between gap-2"&gt;
+          &lt;div&gt;
+            &lt;h2 className="text-base font-semibold text-slate-900"&gt;
+              Proposed Request Flow
+            &lt;/h2&gt;
+            &lt;p className="mt-0.5 text-xs text-slate-500"&gt;
+              High-level lookup and registration path for billion-scale account systems.
+            &lt;/p&gt;
+          &lt;/div&gt;
+          &lt;span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700"&gt;
+            Conceptual Blueprint Only
+          &lt;/span&gt;
+        &lt;/div&gt;
+
+        &lt;div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center lg:justify-between"&gt;
+          {FLOW_STEPS.map((step, index) =&gt; (
+            &lt;div key={step.label} className="flex flex-1 items-center gap-3"&gt;
+              &lt;div className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center transition-colors hover:border-indigo-200 hover:bg-indigo-50/40"&gt;
+                &lt;p className="text-sm font-semibold text-slate-900"&gt;{step.label}&lt;/p&gt;
+                &lt;p className="mt-0.5 text-[11px] text-slate-500"&gt;{step.sub}&lt;/p&gt;
+              &lt;/div&gt;
+              {index &lt; FLOW_STEPS.length - 1 &amp;&amp; (
+                &lt;ArrowRight
+                  className="hidden h-4 w-4 shrink-0 text-slate-400 lg:block"
+                  aria-hidden="true"
+                /&gt;
+              )}
+            &lt;/div&gt;
+          ))}
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      {/* Component Cards */}
+      &lt;div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"&gt;
+        {ARCHITECTURE_COMPONENTS.map((comp) =&gt; {
+          const Icon = COMPONENT_ICONS[comp.id] || Server;
+          return (
+            &lt;div
+              key={comp.id}
+              className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-card transition-shadow hover:shadow-md"
+            &gt;
+              &lt;div className="flex items-center gap-3"&gt;
+                &lt;div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"&gt;
+                  &lt;Icon className="h-4.5 w-4.5" aria-hidden="true" /&gt;
+                &lt;/div&gt;
+                &lt;div&gt;
+                  &lt;h3 className="text-sm font-semibold text-slate-900"&gt;
+                    {comp.title}
+                  &lt;/h3&gt;
+                  &lt;p className="text-[11px] font-medium text-indigo-600"&gt;
+                    {comp.layer}
+                  &lt;/p&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+              &lt;p className="mt-3 text-xs leading-relaxed text-slate-600"&gt;
+                {comp.description}
+              &lt;/p&gt;
+              &lt;div className="mt-4 border-t border-slate-100 pt-3"&gt;
+                &lt;p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400"&gt;
+                  Responsibility
+                &lt;/p&gt;
+                &lt;p className="mt-1 text-xs leading-relaxed text-slate-700"&gt;
+                  {comp.responsibility}
+                &lt;/p&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          );
+        })}
+      &lt;/div&gt;
+
+      {/* Authoritative uniqueness note */}
+      &lt;div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-5"&gt;
+        &lt;div className="flex items-start gap-3"&gt;
+          &lt;ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" /&gt;
+          &lt;div&gt;
+            &lt;h3 className="text-sm font-semibold text-slate-900"&gt;
+              Why the Database Enforces the Final Unique Constraint
+            &lt;/h3&gt;
+            &lt;p className="mt-1 text-xs leading-relaxed text-slate-700"&gt;
+              Frontend availability checks improve user experience by providing fast feedback
+              before form submission, but they can never guarantee uniqueness on their own.
+              Two users may check the same username at the exact same moment and both see
+              &amp;ldquo;Available.&amp;rdquo; During actual account registration, the database enforces
+              an atomic &lt;code className="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-indigo-700"&gt;UNIQUE&lt;/code&gt; constraint
+              on the normalized username and email columns so only one request succeeds.
+            &lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+            </div>
+          </section>
+        
+
+          <section class="batch-section" id="batch-5">
+            <div class="batch-header">
+              <h3>Batch 5 — Pages, Routes &amp; Application Root</h3>
+              <span class="batch-meta">Generated on December 21, 2026 · 7 file(s)</span>
+            </div>
+            <div class="batch-list">
+              
+              <details class="code-card" id="file-src-pages-SignupPage-jsx" data-filename="src/pages/signuppage.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/pages/SignupPage.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>125 lines · 5,240 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import {
+  ArrowRight,
+  Database,
+  Lock,
+  ShieldCheck,
+  Zap,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import SignupForm from '../components/signup/SignupForm';
+import { APP_CONFIG } from '../utils/constants';
+
+const FEATURES = [
+  {
+    icon: Zap,
+    title: 'Fast Availability Checking',
+    description:
+      'Debounced lookups with stale-response cancellation keep the signup flow responsive without spamming the API.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Duplicate Registration Protection',
+    description:
+      'Both username and email are normalized case-insensitively and re-verified at registration time.',
+  },
+  {
+    icon: Lock,
+    title: 'Secure Account Creation',
+    description:
+      'Live password strength guidance, confirmation matching, and zero plaintext password storage in browser memory.',
+  },
+];
+
+export default function SignupPage({ onAuthSuccess }) {
+  return (
+    &lt;section className="subtle-grid flex-1 py-10 sm:py-14 lg:py-16"&gt;
+      &lt;div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8"&gt;
+        {/* LEFT SECTION: Product identity */}
+        &lt;div className="lg:col-span-6 lg:pt-6"&gt;
+          &lt;div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"&gt;
+            &lt;span className="h-1.5 w-1.5 rounded-full bg-indigo-600" /&gt;
+            10 Billion Accounts &amp;middot; Frontend Demo
+          &lt;/div&gt;
+
+          &lt;h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"&gt;
+            {APP_CONFIG.name}
+          &lt;/h1&gt;
+          &lt;p className="mt-2 text-lg font-medium text-slate-700"&gt;
+            {APP_CONFIG.tagline}
+          &lt;/p&gt;
+          &lt;p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-600"&gt;
+            {APP_CONFIG.description}
+          &lt;/p&gt;
+
+          {/* Feature highlights */}
+          &lt;div className="mt-8 space-y-4"&gt;
+            {FEATURES.map((feature) =&gt; {
+              const Icon = feature.icon;
+              return (
+                &lt;div key={feature.title} className="flex items-start gap-3.5"&gt;
+                  &lt;div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-indigo-600 shadow-card"&gt;
+                    &lt;Icon className="h-4 w-4" aria-hidden="true" /&gt;
+                  &lt;/div&gt;
+                  &lt;div&gt;
+                    &lt;h2 className="text-sm font-semibold text-slate-900"&gt;
+                      {feature.title}
+                    &lt;/h2&gt;
+                    &lt;p className="mt-0.5 text-xs leading-relaxed text-slate-600"&gt;
+                      {feature.description}
+                    &lt;/p&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              );
+            })}
+          &lt;/div&gt;
+
+          {/* Clean architecture-inspired abstract visual */}
+          &lt;div className="mt-9 rounded-2xl border border-slate-200 bg-white p-5 shadow-card"&gt;
+            &lt;div className="flex items-center justify-between"&gt;
+              &lt;span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500"&gt;
+                Proposed Lookup Pipeline
+              &lt;/span&gt;
+              &lt;Link
+                to="/system-info"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 transition-colors hover:text-indigo-700"
+              &gt;
+                Explore architecture
+                &lt;ArrowRight className="h-3 w-3" /&gt;
+              &lt;/Link&gt;
+            &lt;/div&gt;
+
+            &lt;div className="mt-4 grid grid-cols-3 gap-2.5 text-center"&gt;
+              &lt;div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"&gt;
+                &lt;p className="text-[11px] font-semibold text-slate-900"&gt;Client&lt;/p&gt;
+                &lt;p className="mt-0.5 text-[10px] text-slate-500"&gt;500ms debounce&lt;/p&gt;
+              &lt;/div&gt;
+              &lt;div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-3"&gt;
+                &lt;div className="flex items-center justify-center gap-1"&gt;
+                  &lt;Zap className="h-3 w-3 text-indigo-600" /&gt;
+                  &lt;p className="text-[11px] font-semibold text-indigo-900"&gt;Redis&lt;/p&gt;
+                &lt;/div&gt;
+                &lt;p className="mt-0.5 text-[10px] text-indigo-700"&gt;Fast cache layer&lt;/p&gt;
+              &lt;/div&gt;
+              &lt;div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"&gt;
+                &lt;div className="flex items-center justify-center gap-1"&gt;
+                  &lt;Database className="h-3 w-3 text-slate-700" /&gt;
+                  &lt;p className="text-[11px] font-semibold text-slate-900"&gt;SQL DB&lt;/p&gt;
+                &lt;/div&gt;
+                &lt;p className="mt-0.5 text-[10px] text-slate-500"&gt;UNIQUE constraint&lt;/p&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;p className="mt-3 text-[11px] text-slate-400"&gt;
+              Note: This frontend uses a simulated local mock API service. No live Redis or CockroachDB connection is active.
+            &lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        {/* RIGHT SECTION: Signup card */}
+        &lt;div className="lg:col-span-6"&gt;
+          &lt;SignupForm onAuthSuccess={onAuthSuccess} /&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-pages-LoginPage-jsx" data-filename="src/pages/loginpage.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/pages/LoginPage.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>140 lines · 5,122 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Info, ShieldCheck, User } from 'lucide-react';
+import toast from 'react-hot-toast';
+import InputField from '../components/common/InputField';
+import ErrorMessage from '../components/common/ErrorMessage';
+import LoadingSpinner from '../components/common/LoadingSpinner';
+import PasswordInput from '../components/signup/PasswordInput';
+import { loginUser } from '../services/api';
+
+export default function LoginPage({ onAuthSuccess }) {
+  const navigate = useNavigate();
+
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e) =&gt; {
+    e.preventDefault();
+    setError('');
+
+    if (!identifier.trim() || !password) {
+      setError('Please enter your email or username and password.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await loginUser({ identifier, password });
+      if (!response.success) {
+        setError(response.message || 'Invalid credentials.');
+        toast.error(response.message || 'Sign in failed.');
+        return;
+      }
+
+      toast.success(`Welcome back, ${response.user.username}!`);
+      if (onAuthSuccess) {
+        onAuthSuccess(response.user);
+      }
+      navigate('/dashboard');
+    } catch {
+      setError('Unable to sign in right now. Please try again.');
+      toast.error('Network error during sign in.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    &lt;section className="subtle-grid flex flex-1 items-center justify-center px-4 py-12 sm:px-6"&gt;
+      &lt;div className="w-full max-w-md"&gt;
+        &lt;div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated sm:p-8"&gt;
+          &lt;div className="mb-6 text-center"&gt;
+            &lt;div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm"&gt;
+              &lt;ShieldCheck className="h-5 w-5" /&gt;
+            &lt;/div&gt;
+            &lt;h1 className="text-xl font-semibold tracking-tight text-slate-900"&gt;
+              Sign in to AccountCheck
+            &lt;/h1&gt;
+            &lt;p className="mt-1 text-sm text-slate-500"&gt;
+              Access your demo account dashboard.
+            &lt;/p&gt;
+          &lt;/div&gt;
+
+          &lt;div className="mb-5 flex items-start gap-2 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 text-xs text-indigo-800"&gt;
+            &lt;Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" /&gt;
+            &lt;span&gt;
+              Demo sign-in authenticates accounts registered during this browser
+              session. No plaintext passwords are stored in localStorage.
+            &lt;/span&gt;
+          &lt;/div&gt;
+
+          &lt;form onSubmit={handleSubmit} className="space-y-4" noValidate&gt;
+            {error &amp;&amp; &lt;ErrorMessage message={error} /&gt;}
+
+            &lt;InputField
+              id="login-identifier"
+              name="identifier"
+              label="Email or username"
+              value={identifier}
+              onChange={(e) =&gt; {
+                setIdentifier(e.target.value);
+                if (error) setError('');
+              }}
+              placeholder="Enter email or username"
+              autoComplete="username"
+              disabled={isSubmitting}
+              required
+              leftIcon={User}
+            /&gt;
+
+            &lt;PasswordInput
+              id="login-password"
+              name="password"
+              label="Password"
+              value={password}
+              onChange={(val) =&gt; {
+                setPassword(val);
+                if (error) setError('');
+              }}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              disabled={isSubmitting}
+              required
+            /&gt;
+
+            &lt;button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-indigo-300"
+            &gt;
+              {isSubmitting ? (
+                &lt;&gt;
+                  &lt;LoadingSpinner className="h-4 w-4 text-white" /&gt;
+                  Signing in...
+                &lt;/&gt;
+              ) : (
+                &lt;&gt;
+                  Sign In
+                  &lt;ArrowRight className="h-4 w-4" /&gt;
+                &lt;/&gt;
+              )}
+            &lt;/button&gt;
+          &lt;/form&gt;
+
+          &lt;div className="mt-5 border-t border-slate-100 pt-4 text-center"&gt;
+            &lt;Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-indigo-600"
+            &gt;
+              &lt;ArrowLeft className="h-4 w-4" /&gt;
+              Back to Signup
+            &lt;/Link&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-pages-DashboardPage-jsx" data-filename="src/pages/dashboardpage.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/pages/DashboardPage.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>151 lines · 5,482 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Activity,
+  ArrowRight,
+  Database,
+  Info,
+  RefreshCw,
+  ShieldCheck,
+  UserPlus,
+} from 'lucide-react';
+import DashboardStats from '../components/dashboard/DashboardStats';
+import RecentChecksTable from '../components/dashboard/RecentChecksTable';
+import { getDashboardData } from '../services/api';
+
+const SYSTEM_SERVICES = [
+  {
+    name: 'Availability checking',
+    status: 'Demo operational',
+    dotClass: 'bg-emerald-500',
+    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    icon: ShieldCheck,
+  },
+  {
+    name: 'Registration service',
+    status: 'Demo operational',
+    dotClass: 'bg-emerald-500',
+    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    icon: Activity,
+  },
+  {
+    name: 'Cache simulation',
+    status: 'Demo mode',
+    dotClass: 'bg-amber-500',
+    badgeClass: 'border-amber-200 bg-amber-50 text-amber-700',
+    icon: Database,
+  },
+];
+
+export default function DashboardPage({ user }) {
+  const [dashboardData, setDashboardData] = useState(() =&gt; getDashboardData());
+
+  const refreshData = () =&gt; {
+    setDashboardData(getDashboardData());
+  };
+
+  useEffect(() =&gt; {
+    refreshData();
+  }, [user]);
+
+  return (
+    &lt;section className="flex-1 bg-slate-50 py-8 sm:py-10"&gt;
+      &lt;div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8"&gt;
+        {/* Header */}
+        &lt;div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"&gt;
+          &lt;div&gt;
+            &lt;h1 className="text-2xl font-bold tracking-tight text-slate-900"&gt;
+              AccountCheck Dashboard
+            &lt;/h1&gt;
+            &lt;p className="mt-1 text-sm text-slate-600"&gt;
+              Welcome,{' '}
+              &lt;span className="font-mono font-semibold text-slate-900"&gt;
+                {user?.username || 'demo_user'}
+              &lt;/span&gt;
+            &lt;/p&gt;
+          &lt;/div&gt;
+
+          &lt;div className="flex flex-wrap items-center gap-2.5"&gt;
+            &lt;button
+              type="button"
+              onClick={refreshData}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-card transition-colors hover:bg-slate-50"
+            &gt;
+              &lt;RefreshCw className="h-3.5 w-3.5" /&gt;
+              Refresh
+            &lt;/button&gt;
+            &lt;Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+            &gt;
+              &lt;UserPlus className="h-3.5 w-3.5" /&gt;
+              New Check
+            &lt;/Link&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        {/* Simulated data notice */}
+        &lt;div className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800"&gt;
+          &lt;Info className="h-4 w-4 shrink-0 text-amber-600" /&gt;
+          &lt;span&gt;Simulated demonstration metrics &amp;ndash; not live production statistics.&lt;/span&gt;
+        &lt;/div&gt;
+
+        {/* 4 Stat cards */}
+        &lt;DashboardStats stats={dashboardData.stats} /&gt;
+
+        {/* Table + System Overview */}
+        &lt;div className="grid grid-cols-1 gap-6 lg:grid-cols-3"&gt;
+          &lt;div className="lg:col-span-2"&gt;
+            &lt;RecentChecksTable checks={dashboardData.recentChecks} /&gt;
+          &lt;/div&gt;
+
+          &lt;div className="space-y-4"&gt;
+            &lt;div className="rounded-xl border border-slate-200 bg-white p-5 shadow-card"&gt;
+              &lt;h2 className="text-sm font-semibold text-slate-900"&gt;
+                System Overview
+              &lt;/h2&gt;
+              &lt;p className="mt-0.5 text-xs text-slate-500"&gt;
+                Current frontend simulation status.
+              &lt;/p&gt;
+
+              &lt;div className="mt-4 space-y-3"&gt;
+                {SYSTEM_SERVICES.map((service) =&gt; {
+                  const Icon = service.icon;
+                  return (
+                    &lt;div
+                      key={service.name}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5"
+                    &gt;
+                      &lt;div className="flex items-center gap-2.5"&gt;
+                        &lt;Icon className="h-4 w-4 text-slate-500" /&gt;
+                        &lt;span className="text-xs font-medium text-slate-800"&gt;
+                          {service.name}
+                        &lt;/span&gt;
+                      &lt;/div&gt;
+                      &lt;span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${service.badgeClass}`}
+                      &gt;
+                        &lt;span className={`h-1.5 w-1.5 rounded-full ${service.dotClass}`} /&gt;
+                        {service.status}
+                      &lt;/span&gt;
+                    &lt;/div&gt;
+                  );
+                })}
+              &lt;/div&gt;
+
+              &lt;div className="mt-4 border-t border-slate-100 pt-3.5"&gt;
+                &lt;Link
+                  to="/system-info"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 transition-colors hover:text-indigo-700"
+                &gt;
+                  View proposed architecture
+                  &lt;ArrowRight className="h-3.5 w-3.5" /&gt;
+                &lt;/Link&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-pages-SystemInfoPage-jsx" data-filename="src/pages/systeminfopage.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/pages/SystemInfoPage.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>34 lines · 1,556 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { Info } from 'lucide-react';
+import SystemArchitecture from '../components/system/SystemArchitecture';
+
+export default function SystemInfoPage() {
+  return (
+    &lt;section className="flex-1 bg-slate-50 py-8 sm:py-12"&gt;
+      &lt;div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8"&gt;
+        &lt;div&gt;
+          &lt;span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-700"&gt;
+            Proposed Architecture
+          &lt;/span&gt;
+          &lt;h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"&gt;
+            How a Billion-Scale Signup Check System Works
+          &lt;/h1&gt;
+          &lt;p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600"&gt;
+            Educational overview of the proposed backend infrastructure designed to
+            check and register unique usernames and emails reliably at massive scale.
+          &lt;/p&gt;
+        &lt;/div&gt;
+
+        &lt;div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800"&gt;
+          &lt;Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /&gt;
+          &lt;span&gt;
+            This page describes the &lt;strong&gt;proposed architecture&lt;/strong&gt;, not a live
+            backend implementation. The current React demo uses local mock API services
+            and does not connect to Redis or CockroachDB.
+          &lt;/span&gt;
+        &lt;/div&gt;
+
+        &lt;SystemArchitecture /&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-routes-AppRoutes-jsx" data-filename="src/routes/approutes.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/routes/AppRoutes.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>25 lines · 906 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from '../components/common/ProtectedRoute';
+import SignupPage from '../pages/SignupPage';
+import LoginPage from '../pages/LoginPage';
+import DashboardPage from '../pages/DashboardPage';
+import SystemInfoPage from '../pages/SystemInfoPage';
+
+export default function AppRoutes({ user, onAuthSuccess }) {
+  return (
+    &lt;Routes&gt;
+      &lt;Route path="/" element={&lt;SignupPage onAuthSuccess={onAuthSuccess} /&gt;} /&gt;
+      &lt;Route path="/login" element={&lt;LoginPage onAuthSuccess={onAuthSuccess} /&gt;} /&gt;
+      &lt;Route
+        path="/dashboard"
+        element={
+          &lt;ProtectedRoute user={user}&gt;
+            &lt;DashboardPage user={user} /&gt;
+          &lt;/ProtectedRoute&gt;
+        }
+      /&gt;
+      &lt;Route path="/system-info" element={&lt;SystemInfoPage /&gt;} /&gt;
+      &lt;Route path="*" element={&lt;Navigate to="/" replace /&gt;} /&gt;
+    &lt;/Routes&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-App-jsx" data-filename="src/app.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/App.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>45 lines · 1,332 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { useState } from 'react';
+import { BrowserRouter } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import Navbar from './components/common/Navbar';
+import Footer from './components/common/Footer';
+import AppRoutes from './routes/AppRoutes';
+import { getCurrentSession } from './services/api';
+
+export default function App() {
+  const [user, setUser] = useState(() =&gt; getCurrentSession());
+
+  const handleAuthSuccess = (authenticatedUser) =&gt; {
+    setUser(authenticatedUser);
+  };
+
+  const handleLogout = () =&gt; {
+    setUser(null);
+  };
+
+  return (
+    &lt;BrowserRouter&gt;
+      &lt;div className="flex min-h-screen flex-col bg-slate-50 text-slate-900"&gt;
+        &lt;Navbar user={user} onLogout={handleLogout} /&gt;
+        &lt;main className="flex flex-1 flex-col"&gt;
+          &lt;AppRoutes user={user} onAuthSuccess={handleAuthSuccess} /&gt;
+        &lt;/main&gt;
+        &lt;Footer /&gt;
+        &lt;Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3500,
+            style: {
+              borderRadius: '10px',
+              background: '#ffffff',
+              color: '#0f172a',
+              border: '1px solid #e2e8f0',
+              fontSize: '13px',
+              boxShadow: '0 8px 24px -8px rgba(15, 23, 42, 0.12)',
+            },
+          }}
+        /&gt;
+      &lt;/div&gt;
+    &lt;/BrowserRouter&gt;
+  );
+}
+</code></pre>
+              </details>
+            
+              <details class="code-card" id="file-src-main-jsx" data-filename="src/main.jsx">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">javascript</span>
+                    <code class="file-path">account-check/src/main.jsx</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>10 lines · 236 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code>import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import './styles/index.css';
+
+createRoot(document.getElementById('root')).render(
+  &lt;StrictMode&gt;
+    &lt;App /&gt;
+  &lt;/StrictMode&gt;
+);
+</code></pre>
+              </details>
+            
+            </div>
+          </section>
+        
+
+          <section class="batch-section" id="batch-6">
+            <div class="batch-header">
+              <h3>Batch 6 — Documentation &amp; Static Packaging</h3>
+              <span class="batch-meta">Generated on December 21, 2026 · 1 file(s)</span>
+            </div>
+            <div class="batch-list">
+              
+              <details class="code-card" id="file-README-md" data-filename="readme.md">
+                <summary class="code-summary">
+                  <div class="code-title-wrap">
+                    <span class="lang-pill">markdown</span>
+                    <code class="file-path">account-check/README.md</code>
+                  </div>
+                  <div class="code-meta">
+                    <span>43 lines · 1,789 bytes</span>
+                    <span class="chevron" aria-hidden="true">▾</span>
+                  </div>
+                </summary>
+                <div class="code-toolbar">
+                  <span class="toolbar-label">Verbatim generated source</span>
+                  <button type="button" class="copy-btn" onclick="copyCode(this)">Copy code</button>
+                </div>
+                <pre class="code-pre"><code># AccountCheck — 10 Billion Accounts Signup Name Check System (Frontend Demo)
+
+A responsive React.js (Vite + Tailwind CSS) frontend demonstrating a high-scale **Username &amp; Email Availability Checking System** using mock API services and realistic simulated backend behavior.
+
+&gt; **Important:** This is the **frontend phase only**. No real backend, Redis cache, or CockroachDB cluster is connected. All availability checks, latency delays, registration uniqueness guards, and dashboard metrics are simulated locally in `src/services/mockApi.js`.
+
+## Tech Stack
+
+- **React 18** (Vite, JavaScript ES6+, React Hooks)
+- **React Router DOM v6**
+- **Tailwind CSS v3**
+- **Lucide React** (icons)
+- **Axios** (centralized API service layer)
+- **React Hot Toast** (notifications)
+
+## Installation &amp; Running Locally
+
+```bash
+cd account-check
+npm install
+npm install react-router-dom lucide-react axios react-hot-toast
+npm run dev
+```
+
+Open the local URL printed by Vite (default: `http://localhost:5173`).
+
+## Demo Test Data
+
+### Taken Usernames (case-insensitive)
+`admin`, `rohit123`, `john_doe`, `testuser`, `developer`, `support`, `official`
+
+### Available Username Examples
+`rohit_dev`, `react_master`, `coding_rohit`, `newdeveloper`
+
+### Taken Emails (case-insensitive)
+`rohit@gmail.com`, `admin@gmail.com`, `john@example.com`, `testuser@gmail.com`
+
+### Deterministic Network Error Triggers
+Type `network_error`, `server_error`, or `error@test.com` to test the retryable error state on demand.
+
+## Switching to a Real Backend Later
+
+`src/services/api.js` wraps all service calls behind an Axios client (`httpClient`). Copy `.env.example` to `.env`, set `VITE_USE_MOCK_API=false`, and update `VITE_API_BASE_URL` to connect to your live Node.js / Express backend without rewriting UI components.
+</code></pre>
+              </details>
+            
+            </div>
+          </section>
+        
+
+      <!-- Turn 1: Verification & packaging -->
+      <article class="message-card" id="turn-1-verify">
+        <div class="message-header">
+          <span class="role-badge role-action">Static Import Verification &amp; Packaging · Turn 1</span>
+          <span class="timestamp">2026-12-21</span>
+        </div>
+        <div class="message-body">
+          <p style="margin:0 0 10px;font-size:13px;color:var(--text-muted);">
+            Verified every relative ES module import across all generated JavaScript and JSX files and packaged the project into a downloadable archive (no outbound internet access in the sandbox, so <code>npm install</code> / <code>vite build</code> was deferred to the user's local machine):
+          </p>
+          <pre class="mono-log">Checked 32 JS/JSX files.
+All relative imports verified cleanly!
+Created account-check.zip (36639 bytes)</pre>
+        </div>
+      </article>
+
+      <!-- Turn 1: Assistant Final Response -->
+      <article class="message-card assistant-card" id="turn-1-assistant">
+        <div class="message-header">
+          <span class="role-badge role-assistant">Assistant · Turn 1 Response</span>
+          <span class="timestamp">2026-12-21</span>
+        </div>
+        <div class="message-body">
+          <pre class="verbatim-text">I've built and packaged the **AccountCheck** React.js (Vite + Tailwind CSS) frontend project with all requested pages, components, custom hooks, validation rules, and mock API services.
+
+[file-tag: account-check.zip]
+
+Extract the archive and install dependencies locally to run the app (the sandbox environment is offline, so `npm install` / `vite build` wasn't run inside it, though all 32 JS/JSX relative imports were statically verified).
+
+## Project Structure
+
+account-check/
+├── public/
+│   └── favicon.svg
+├── src/
+│   ├── assets/images/
+│   ├── components/
+│   │   ├── common/
+│   │   │   ├── AvailabilityStatus.jsx
+│   │   │   ├── ErrorMessage.jsx
+│   │   │   ├── Footer.jsx
+│   │   │   ├── InputField.jsx
+│   │   │   ├── LoadingSpinner.jsx
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   └── SuccessModal.jsx
+│   │   ├── dashboard/
+│   │   │   ├── DashboardStats.jsx
+│   │   │   └── RecentChecksTable.jsx
+│   │   ├── signup/
+│   │   │   ├── EmailChecker.jsx
+│   │   │   ├── PasswordInput.jsx
+│   │   │   ├── PasswordStrength.jsx
+│   │   │   ├── SignupForm.jsx
+│   │   │   └── UsernameChecker.jsx
+│   │   └── system/
+│   │       └── SystemArchitecture.jsx
+│   ├── hooks/
+│   │   ├── useAvailabilityCheck.js
+│   │   └── useDebounce.js
+│   ├── pages/
+│   │   ├── DashboardPage.jsx
+│   │   ├── LoginPage.jsx
+│   │   ├── SignupPage.jsx
+│   │   └── SystemInfoPage.jsx
+│   ├── routes/
+│   │   └── AppRoutes.jsx
+│   ├── services/
+│   │   ├── api.js
+│   │   └── mockApi.js
+│   ├── styles/
+│   │   └── index.css
+│   ├── utils/
+│   │   ├── constants.js
+│   │   └── validators.js
+│   ├── App.jsx
+│   └── main.jsx
+├── .env.example
+├── index.html
+├── package.json
+├── postcss.config.js
+├── README.md
+├── tailwind.config.js
+└── vite.config.js
+
+## Installation &amp; Run Commands
+
+cd account-check
+npm install
+npm install react-router-dom lucide-react axios react-hot-toast
+npm run dev
+
+## Core Architecture &amp; Mock API Logic
+
+- **Race-condition-safe availability hook (`useAvailabilityCheck.js`):** Pairs a 500ms `useDebounce` hook with a monotonically increasing `requestIdRef` counter. Typing a new character immediately clears stale results and ignores late out-of-order responses from earlier requests.
+- **Centralized Axios wrapper (`src/services/api.js`):** Exports `checkUsernameAvailability`, `checkEmailAvailability`, `registerUser`, and `loginUser`. By default it routes to `mockApi.js`; setting `VITE_USE_MOCK_API=false` and `VITE_API_BASE_URL` in `.env` switches seamlessly to a real backend without editing any UI components.
+- **Mock service (`src/services/mockApi.js`):** Simulates 500–1200ms network latency, rare random network failures (3%), and re-checks both username and email uniqueness inside `registerUser()` to mirror a database `UNIQUE` constraint against concurrent signups.
+- **Demo session security:** Only non-sensitive display data (`id`, `fullName`, `username`, `email`, `createdAt`) is stored in `localStorage`. Passwords are never saved in plaintext; session login checks against an in-memory demo digest (for frontend demonstration only, not production authentication).
+- **Dashboard &amp; Architecture pages:** `/dashboard` (guarded by `ProtectedRoute`) displays the four simulated demo metrics (`10,000`, `25,480`, `18,920`, `7,250`), live-updated session lookup history, and demo system status. `/system-info` documents the proposed `User → API Gateway → Node.js → Redis → CockroachDB` flow clearly labeled as a conceptual blueprint.
+
+## How to Test Each Feature
+
+1. **Username availability (`/`):** Try `rohit_dev`, `react_master`, `coding_rohit`, or `newdeveloper` for available status; try `admin`, `rohit123`, `john_doe`, `testuser`, `developer`, `support`, or `official` (or mixed case like `Admin`) for taken status. Type `ab` or `bad name!` to trigger format validation.
+2. **Email availability (`/`):** Try `rohit@gmail.com`, `admin@gmail.com`, `john@example.com`, or `testuser@gmail.com` for already registered; enter any new valid email for available.
+3. **Network error handling:** Type `network_error`, `server_error`, or `error@test.com` to deterministically trigger the orange error state and test the **Retry** button.
+4. **Password &amp; Confirm Password:** Toggle show/hide visibility, verify the 4-bar strength meter and 5-item requirement checklist, and confirm mismatch errors block submission until both fields match.
+5. **Registration &amp; Duplicate Prevention:** Complete signup to open `SuccessModal`, then click **Go to Dashboard**. Return to `/` and try registering the same username or email again to confirm `mockApi.js` blocks duplicates.
+6. **Sign In &amp; Logout:** Sign out from the navbar and sign back in at `/login` using the username or email and password from your current demo session.
+
+Let me know if you want to inspect any specific file inline in chat or add the proposed Node.js/Express backend next.</pre>
+        </div>
+      </article>
+
+      <!-- Turn 2: User Export Prompt -->
+      <article class="message-card user-card" id="turn-2-user">
+        <div class="message-header">
+          <span class="role-badge role-user">User · Turn 2 (This Export Request)</span>
+          <span class="timestamp">2026-12-26T00:33:29+05:30</span>
+        </div>
+        <div class="message-body">
+          <pre class="verbatim-text">Export our actual conversation history related to the AccountCheck frontend development into a standalone HTML file named `gemini-history.html`.
+
+Include my original prompts, your responses, UI development instructions, generated code and subsequent changes in chronological order.
+
+Preserve the original messages without summarizing or fabricating missing content. Exclude sensitive information and unrelated conversations.</pre>
+        </div>
+      </article>
+
+      <footer class="footer">
+        Exported standalone HTML file: <code>gemini-history.html</code> ·
+        Zero external assets required · Offline-ready &amp; print-friendly
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    function toggleAllCode(open) {
+      document.querySelectorAll('.code-card').forEach(function (card) {
+        if (!card.classList.contains('hidden-by-filter')) {
+          card.open = open;
+        }
+      });
+    }
+
+    function filterFiles(query) {
+      var q = (query || '').trim().toLowerCase();
+      document.querySelectorAll('.code-card').forEach(function (card) {
+        var name = card.getAttribute('data-filename') || '';
+        if (!q || name.indexOf(q) !== -1) {
+          card.classList.remove('hidden-by-filter');
+        } else {
+          card.classList.add('hidden-by-filter');
+        }
+      });
+      document.querySelectorAll('.batch-section').forEach(function (section) {
+        var visible = section.querySelectorAll('.code-card:not(.hidden-by-filter)').length;
+        if (q && visible === 0) {
+          section.classList.add('hidden-by-filter');
+        } else {
+          section.classList.remove('hidden-by-filter');
+        }
+      });
+    }
+
+    function copyCode(button) {
+      var card = button.closest('.code-card');
+      if (!card) return;
+      var codeEl = card.querySelector('.code-pre code');
+      if (!codeEl) return;
+      var text = codeEl.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          button.textContent = 'Copied';
+          setTimeout(function () { button.textContent = 'Copy code'; }, 1500);
+        });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy code'; }, 1500);
+      }
+    }
+  </script>
+<button type="button" class="back" aria-label="Back to top">↑ Top</button><script>
+(()=>{const side=document.querySelector('.sidebar'),toggle=document.getElementById('gemini-index-toggle'),links=[...side.querySelectorAll('.toc-list a')],targets=links.map(a=>document.getElementById(a.hash.slice(1))).filter(Boolean);
+toggle.addEventListener('click',()=>{const closed=side.classList.toggle('closed');toggle.setAttribute('aria-expanded',String(!closed));});
+let pending=false;function sync(){const active=targets.find(el=>el.getClientRects().length&&el.getBoundingClientRect().bottom>108);links.forEach(a=>a.classList.toggle('current',!!active&&a.hash==='#'+active.id));pending=false}
+window.addEventListener('scroll',()=>{if(!pending){pending=true;requestAnimationFrame(sync)}},{passive:true});sync();
+document.querySelector('.back').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));})();
+</script></body>
+</html>

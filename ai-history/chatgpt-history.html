@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AccountCheck — Planning and implementation prompts</title><style>
+:root{color-scheme:light;--bg:#f4f6f9;--ink:#172338;--muted:#607084;--line:#dce3ec;--accent:#1c5b9a;--surface:#fff;--green:#187665}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:82px}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.68 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.top{position:sticky;top:0;z-index:5;background:white;border-bottom:1px solid var(--line)}.top-in{max-width:1440px;margin:auto;padding:13px 25px;display:flex;align-items:center;gap:14px}.brand{font-weight:750;letter-spacing:-.02em}.top-label{color:var(--muted);font-size:13px}.pill{display:inline-block;background:#edf3fb;color:#254e7d;font-size:12px;font-weight:650;padding:4px 9px;border-radius:999px;margin-left:auto}
+.layout{max-width:1440px;display:grid;grid-template-columns:305px minmax(0,1fr);gap:25px;margin:auto;padding:23px 24px 50px}.sidebar{position:sticky;top:77px;align-self:start;max-height:calc(100dvh - 95px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;scrollbar-width:thin}
+.sidebar h2{font-size:12px;text-transform:uppercase;line-height:1.3;letter-spacing:.09em;color:var(--muted);margin:0 0 14px}.search-label{font-size:12px;font-weight:650;color:var(--muted);display:block;margin-bottom:4px}.search{width:100%;border-radius:8px;border:1px solid #bcc9d7;padding:9px 10px;color:var(--ink);font:inherit}.controls{display:flex;gap:6px;margin:11px 0 9px;flex-wrap:wrap}button{border:1px solid var(--line);background:white;color:#284e75;padding:6px 10px;border-radius:7px;cursor:pointer;font:600 12px/1.4 system-ui}button:hover{background:#e9f1fa}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.result{font-size:12px;color:var(--muted);margin:0 0 10px}.index,.subnav ul{padding:0;list-style:none;margin:0}.nav-item{margin:4px 0}.nav-item>a{display:flex;align-items:baseline;gap:7px;font-size:13px;line-height:1.45;text-decoration:none;color:#34455a;padding:8px 8px;border-radius:7px}.nav-num{color:#718097;font-size:11px;font-variant-numeric:tabular-nums}.nav-item>a:hover,.nav-item>a.current{color:#124d86;background:#eaf2fb;font-weight:650}.subnav{margin:0 0 4px 27px;color:var(--muted);font-size:12px}.subnav summary{cursor:pointer}.subnav a{display:block;padding:4px 0;color:#5c6e82;text-decoration:none;line-height:1.4;overflow-wrap:anywhere}.subnav a:hover,.subnav a.current{color:var(--accent);text-decoration:underline}.main{min-width:0}.hero{padding:27px 29px;border:1px solid var(--line);border-radius:14px;background:white}.hero h1{font-size:clamp(1.65rem,3.2vw,2.4rem);letter-spacing:-.035em;line-height:1.2;margin:0 0 9px}.hero p{color:var(--muted);margin:0}.disclosure{border:1px solid #e5d4a1;background:#fffbef;border-radius:10px;margin:15px 0 22px;padding:15px 19px;font-size:14px}.disclosure strong{color:#70561e}.disclosure p{margin:5px 0 0}.message{background:#fff;border:1px solid var(--line);border-left:4px solid #2c6ca8;border-radius:11px;margin:14px 0;scroll-margin-top:83px;overflow:hidden}.message.assistant{border-left-color:var(--green)}.message.search-hidden{display:none}.turn>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;padding:17px 20px;background:#fafbfd}.turn>summary::-webkit-details-marker{display:none}.turn[open]>summary{border-bottom:1px solid var(--line)}.meta{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:12px;flex-wrap:wrap}.role{font-weight:700;color:#245b92}.assistant .role{color:var(--green)}.turn h2{font-size:19px;line-height:1.4;margin:4px 0 0;letter-spacing:-.012em}.chevron{font-size:22px;color:var(--muted);transform:rotate(-90deg)}.turn[open] .chevron{transform:none}.content{padding:18px 24px 24px;min-width:0}.paragraph{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}.paragraph:last-child{margin-bottom:0}.content-heading{scroll-margin-top:82px;line-height:1.4;margin:24px 0 10px;color:#223b56}.content h3{font-size:21px}.content h4{font-size:18px}.content h5{font-size:16px}code{font-family:Consolas,"SFMono-Regular",monospace;font-size:.92em;background:#eef2f7;border-radius:4px;padding:1px 3px}.code-wrap{border:1px solid #d9e1ec;border-radius:8px;overflow:hidden;margin:15px 0;background:#f3f6fa}.code-head{padding:7px 12px;background:#e8edf4;color:#46586d;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.code-wrap pre{padding:15px;margin:0;overflow:auto;white-space:pre;max-width:100%;line-height:1.55}.code-wrap pre code{background:none;padding:0;font-size:13px}.attachment-note{color:#526777;font-size:13px;margin:0 0 13px;border-left:3px solid #a6b8ca;padding-left:12px}.footer{color:#617285;font-size:13px;padding:21px 0;border-top:1px solid var(--line);margin-top:30px}.back{position:fixed;right:20px;bottom:20px;color:white;background:#183857;border:0;border-radius:9px;padding:10px 14px}.back:hover{background:#285b88}.mobile-toggle{display:none}
+@media(max-width:820px){.layout{display:block;padding:14px}.top-in{padding:11px 14px;flex-wrap:wrap;gap:8px}.top-label{display:none}.hero{padding:20px}.sidebar{position:relative;top:auto;max-height:65vh;margin-bottom:15px}.mobile-toggle{display:inline-block}.sidebar.closed .sidebar-body{display:none}.sidebar h2{display:inline-block;margin:0 8px 8px 0}.content{padding:16px}.turn>summary{padding:13px 15px}.turn h2{font-size:17px}.pill{margin-left:auto}}
+@media print{.top,.sidebar,.back,.code-head button{display:none}.layout{display:block;padding:0}.message{break-inside:auto}.hero,.message{background:white}.content{padding:14px}.code-wrap pre{white-space:pre-wrap}.disclosure{background:white}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style><style id="accountcheck-shared-ui">
+:root{color-scheme:light;--paper:#fff;--wash:#f3f6fa;--ink:#19283d;--muted:#637288;--line:#dce4ee;--accent:#245e9a;--accent-soft:#eaf2fc;--green:#187665;--bg:var(--wash);--surface:var(--paper);--surface-subtle:#f5f7fa;--border:var(--line);--text:var(--ink);--text-muted:var(--muted);--text-soft:var(--muted);--indigo:var(--accent);--indigo-soft:var(--accent-soft);--indigo-border:#d1e0f1;--emerald-text:var(--green);--emerald-soft:#e9f7f3;--emerald-border:#cae8df;--code-bg:#f3f6fa;--code-text:#20324b;--radius:12px;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:86px}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.68 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.ac-nav{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:1px solid var(--line)}
+.ac-nav-inner{max-width:1440px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:64px}
+.ac-brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:750;letter-spacing:-.02em;white-space:nowrap}
+.ac-mark{width:33px;height:33px;display:grid;place-items:center;border-radius:8px;background:#183957;color:white;font-size:14px;font-weight:750}
+.ac-nav-links{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ac-nav-links a{display:inline-block;padding:7px 12px;text-decoration:none;border-radius:7px;color:var(--muted);font-size:13px;font-weight:650;line-height:1.5}
+.ac-nav-links a:hover,.ac-nav-links a[aria-current=page]{background:var(--accent-soft);color:var(--accent)}
+.layout{max-width:1440px;margin:0 auto;padding:24px 24px 54px;display:grid;grid-template-columns:305px minmax(0,1fr);gap:25px;align-items:start}
+.sidebar{position:sticky;top:86px;align-self:start;max-height:calc(100dvh - 108px);overflow:auto;scrollbar-width:thin;background:white;border:1px solid var(--line);padding:17px;border-radius:12px;box-shadow:none}
+.sidebar h2{font-size:12px;line-height:1.35;margin:0 0 14px;text-transform:uppercase;letter-spacing:.08em;font-weight:750;color:var(--muted)}
+.sidebar a{overflow-wrap:anywhere}.sidebar .toc-list a,.sidebar .index>.nav-item>a{display:block;border-radius:7px;color:#34455a;padding:8px 8px;font-size:13px;line-height:1.45;text-decoration:none}
+.sidebar .index>.nav-item>a{display:flex;align-items:baseline;gap:7px}.sidebar a:hover,.sidebar a.current{background:var(--accent-soft);color:var(--accent)}.sidebar .toc-list li.toc-sub a{padding-left:18px;font-size:12.5px;color:var(--muted)}
+.sidebar .toc-list li.toc-primary a{font-size:13px;font-weight:700;margin-top:4px}.sidebar .search,.sidebar .search-input{width:100%;border:1px solid #bdcbd9;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;background:white;color:var(--ink)}
+.controls,.sidebar .controls{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 14px;align-items:center}.sidebar .search-input{flex:1 0 100%}
+button,.btn,.copy-btn{border:1px solid var(--line);background:white;color:#284e75;padding:6px 10px;border-radius:7px;cursor:pointer;font:600 12px/1.4 system-ui}.btn:hover,button:hover,.copy-btn:hover{background:#e9f1fa}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{min-width:0;display:block}.hero{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:27px 29px;margin:0 0 16px;box-shadow:none}
+.hero h1{font-size:clamp(1.65rem,3.2vw,2.4rem);line-height:1.2;letter-spacing:-.035em;margin:0 0 9px;color:var(--ink)}.hero p{color:var(--muted);margin:0;font-size:15px}
+.archive-strip{background:transparent;position:static;border:0;box-shadow:none;margin:0 0 11px;backdrop-filter:none}.archive-strip .top-in,.archive-strip .topbar-inner{padding:0 1px;max-width:none;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.archive-strip .brand,.archive-strip .brand-title{color:var(--ink);font-size:14px;font-weight:680}.archive-strip .brand-icon{background:#183957;box-shadow:none}.archive-strip .brand-sub,.archive-strip .top-label{color:var(--muted);font-size:12px}.archive-strip .pill{background:#eaf2fc;color:#254e7d;font-size:12px;margin-left:auto}
+article.message,article.message-card,.batch-section{border:1px solid var(--line);background:white;border-radius:11px;box-shadow:none;margin:14px 0;overflow:hidden;scroll-margin-top:82px}
+article.message.user,article.user-card{border-left:4px solid #2c6ca8}article.message.assistant,article.assistant-card{border-left:4px solid var(--green)}
+.message-header,.turn>summary{background:#fafbfd;border-bottom:1px solid var(--line);padding:17px 20px}
+.message-body,.content{padding:18px 24px 24px;min-width:0}.message-body .verbatim-text{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0}.batch-section{padding:18px 20px}.batch-header h3{font-size:18px;color:#223b56}
+.code-wrap,.code-card{border:1px solid var(--line);border-radius:9px;background:white;overflow:hidden}.code-summary,.code-head,.code-toolbar{background:#e9eef5;color:#46586d;border-color:var(--line)}.toolbar-label{color:var(--muted)}
+.code-wrap pre,.code-pre,.mono-log{background:#f3f6fa;color:#20324b;font:13px/1.55 Consolas,"SFMono-Regular",ui-monospace,monospace;overflow-x:auto;white-space:pre;max-width:100%;tab-size:4}
+.code-pre code,.code-wrap pre code{background:none;color:inherit;font:inherit;padding:0}
+.code-meta,.batch-meta,.timestamp{color:var(--muted)}.role-user,.lang-pill{background:#eaf2fc;color:#245e9a;border-color:#d1e0f1}.role-assistant{background:#e9f7f3;color:#187665;border-color:#cae8df}.stats-row{margin-top:18px}
+.stat-card{background:#f5f7fa;border:1px solid var(--line);box-shadow:none}.notice,.disclosure{border:1px solid #dce4ee;border-radius:10px;background:#f8fafc;color:#536477;font-size:14px}
+.footer{color:var(--muted);border-top:1px solid var(--line);padding:21px 0;margin-top:30px;font-size:13px;text-align:left}.mobile-toggle{display:none}
+.back{position:fixed;right:20px;bottom:20px;color:white;background:#183957;border:0;border-radius:9px;padding:10px 14px;z-index:10}.back:hover{background:#245e9a}
+@media(max-width:820px){.ac-nav-inner{padding:10px 14px;gap:6px;flex-wrap:wrap}.ac-nav-links{gap:2px}.ac-nav-links a{padding:6px 8px;font-size:12px}.ac-brand{font-size:13px}.layout{display:block;padding:14px}.sidebar{position:relative;top:auto;max-height:65vh;margin-bottom:15px}.sidebar.closed .sidebar-body{display:none}.mobile-toggle{display:inline-block;margin-bottom:9px}.sidebar h2{display:inline-block;margin-right:8px}.hero{padding:20px}.message-body,.content{padding:16px}.message-header,.turn>summary{padding:13px 15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.ac-nav,.sidebar,.back,.archive-strip .controls{display:none!important}.layout{display:block;padding:0}.code-pre,.mono-log{white-space:pre-wrap}}
+</style></head>
+<body><header class="ac-nav"><div class="ac-nav-inner"><a class="ac-brand" href="index.html"><span class="ac-mark">AC</span><span>AccountCheck</span></a><nav class="ac-nav-links" aria-label="Archive navigation"><a href="index.html">Overview</a><a href="chatgpt-history.html" aria-current="page">ChatGPT</a><a href="gemini-history.html">Gemini</a></nav></div></header><div class="layout"><aside class="sidebar" aria-label="Chronological index"><h2>Chronological index</h2><button type="button" id="mobile" class="mobile-toggle" aria-expanded="true">Toggle index</button><div class="sidebar-body"><label class="search-label" for="filter">Find a message</label><input type="search" id="filter" class="search" placeholder="Search conversation…"><div class="controls"><button type="button" id="expand">Expand all</button><button type="button" id="collapse">Collapse all</button></div><p id="result" class="result" aria-live="polite">31 of 31 entries</p><ol class="index"><li class="nav-item"><a data-message="1" href="#message-1"><span class="nav-num">01</span><span>Understanding the four challenges</span></a></li><li class="nav-item"><a data-message="2" href="#message-2"><span class="nav-num">02</span><span>Simple explanation of the options</span></a><details class="subnav"><summary>Sections (5)</summary><ul><li><a href="#message-2-section-1">1. 10 Billion Accounts</a></li><li><a href="#message-2-section-2">2. 1 TB/Day Webhooks</a></li><li><a href="#message-2-section-3">3. 100M/Min Rate Limiter</a></li><li><a href="#message-2-section-4">4. Cross-Region Money Ledger</a></li><li><a href="#message-2-section-5">Recommendation</a></li></ul></details></li><li class="nav-item"><a data-message="3" href="#message-3"><span class="nav-num">03</span><span>Choose the signup challenge</span></a></li><li class="nav-item"><a data-message="4" href="#message-4"><span class="nav-num">04</span><span>Detailed problem and proposed solution</span></a><details class="subnav"><summary>Sections (19)</summary><ul><li><a href="#message-4-section-1">1. Understand the exact problem</a></li><li><a href="#message-4-section-2">But why is this a system design challenge?</a></li><li><a href="#message-4-section-3">Challenge 1: 10 billion accounts</a></li><li><a href="#message-4-section-4">Challenge 2: Check in milliseconds</a></li><li><a href="#message-4-section-5">Challenge 3: Two people choose the same username</a></li><li><a href="#message-4-section-6">Challenge 4: Running out of memory</a></li><li><a href="#message-4-section-7">2. Our proposed solution</a></li><li><a href="#message-4-section-8">Architecture of our system</a></li><li><a href="#message-4-section-9">A. Sharding – divide the database</a></li><li><a href="#message-4-section-10">B. Bloom Filter – fast username checking</a></li><li><a href="#message-4-section-11">C. Redis – temporary fast storage</a></li><li><a href="#message-4-section-12">D. Unique constraint – prevent duplicate registration</a></li><li><a href="#message-4-section-13">3. Complete request flow</a></li><li><a href="#message-4-section-14">4. API design</a></li><li><a href="#message-4-section-15">5. What happens if something fails?</a></li><li><a href="#message-4-section-16">6. Technology stack</a></li><li><a href="#message-4-section-17">7. Important concepts you need to understand before writing the document</a></li><li><a href="#message-4-section-18">8. Our final design document structure</a></li><li><a href="#message-4-section-19">9. My suggestion: How we should complete this challenge</a></li></ul></details></li><li class="nav-item"><a data-message="5" href="#message-5"><span class="nav-num">05</span><span>Refine the solution and stack</span></a></li><li class="nav-item"><a data-message="6" href="#message-6"><span class="nav-num">06</span><span>Complete system architecture</span></a><details class="subnav"><summary>Sections (25)</summary><ul><li><a href="#message-6-section-1">Problem 1: 10 Billion Accounts – Complete System Design Solution</a></li><li><a href="#message-6-section-2">1. Proposed solution – high-level architecture</a></li><li><a href="#message-6-section-3">System architecture</a></li><li><a href="#message-6-section-4">2. How each component works</a></li><li><a href="#message-6-section-5">A. Load Balancer</a></li><li><a href="#message-6-section-6">B. API Gateway</a></li><li><a href="#message-6-section-7">C. Node.js + Express</a></li><li><a href="#message-6-section-8">D. Redis – fast caching</a></li><li><a href="#message-6-section-9">E. Hashing and database sharding</a></li><li><a href="#message-6-section-10">F. Distributed Database – permanent account storage</a></li><li><a href="#message-6-section-11">Database structure</a></li><li><a href="#message-6-section-12">How does the database handle 10 billion accounts?</a></li><li><a href="#message-6-section-13">G. Database replication and failover</a></li><li><a href="#message-6-section-14">3. Complete username availability checking flow</a></li><li><a href="#message-6-section-15">Availability check – step by step</a></li><li><a href="#message-6-section-16">What happens during registration?</a></li><li><a href="#message-6-section-17">4. How we prevent two users from registering the same username</a></li><li><a href="#message-6-section-18">5. Handling failures</a></li><li><a href="#message-6-section-19">6. Important performance decisions</a></li><li><a href="#message-6-section-20">7. Final technology stack</a></li><li><a href="#message-6-section-21">Why are we not using MongoDB?</a></li><li><a href="#message-6-section-22">Why are we not using Bloom Filter in our final core architecture?</a></li><li><a href="#message-6-section-23">8. Final design decisions</a></li><li><a href="#message-6-section-24">9. What we will submit to GitHub</a></li><li><a href="#message-6-section-25">10. Before moving forward – check your understanding</a></li></ul></details></li><li class="nav-item"><a data-message="7" href="#message-7"><span class="nav-num">07</span><span>Request final solution</span></a></li><li class="nav-item"><a data-message="8" href="#message-8"><span class="nav-num">08</span><span>Final design document</span></a><details class="subnav"><summary>Sections (38)</summary><ul><li><a href="#message-8-section-1">10 Billion Accounts – Signup Name Check</a></li><li><a href="#message-8-section-2">10 Billion Accounts – Signup Name Check</a></li><li><a href="#message-8-section-3">1. Problem Statement</a></li><li><a href="#message-8-section-4">2. Proposed Solution</a></li><li><a href="#message-8-section-5">3. Technology Stack</a></li><li><a href="#message-8-section-6">4. High-Level System Architecture</a></li><li><a href="#message-8-section-7">5. Database Design</a></li><li><a href="#message-8-section-8">Users Table</a></li><li><a href="#message-8-section-9">Username and Email Normalization</a></li><li><a href="#message-8-section-10">6. Distributed Database and Scalability</a></li><li><a href="#message-8-section-11">7. Redis Caching</a></li><li><a href="#message-8-section-12">Example</a></li><li><a href="#message-8-section-13">8. API Design</a></li><li><a href="#message-8-section-14">API 1: Check Username Availability</a></li><li><a href="#message-8-section-15">API 2: Check Email Availability</a></li><li><a href="#message-8-section-16">API 3: User Registration</a></li><li><a href="#message-8-section-17">9. Username Availability Request Flow</a></li><li><a href="#message-8-section-18">10. Concurrency Handling</a></li><li><a href="#message-8-section-19">Example</a></li><li><a href="#message-8-section-20">11. Failure Handling</a></li><li><a href="#message-8-section-21">12. Performance and Optimization</a></li><li><a href="#message-8-section-22">Database Indexing</a></li><li><a href="#message-8-section-23">Redis Caching</a></li><li><a href="#message-8-section-24">Horizontal Scaling</a></li><li><a href="#message-8-section-25">Connection Pooling</a></li><li><a href="#message-8-section-26">Load Balancing</a></li><li><a href="#message-8-section-27">Monitoring</a></li><li><a href="#message-8-section-28">13. Security</a></li><li><a href="#message-8-section-29">14. Trade-offs and Design Decisions</a></li><li><a href="#message-8-section-30">Why CockroachDB?</a></li><li><a href="#message-8-section-31">Why Redis?</a></li><li><a href="#message-8-section-32">Why not use MongoDB?</a></li><li><a href="#message-8-section-33">Why not use Bloom Filters in the initial design?</a></li><li><a href="#message-8-section-34">Why not rely on Redis for uniqueness?</a></li><li><a href="#message-8-section-35">15. Future Improvements</a></li><li><a href="#message-8-section-36">16. Conclusion</a></li><li><a href="#message-8-section-37">Final architecture decisions</a></li><li><a href="#message-8-section-38">Next step</a></li></ul></details></li><li class="nav-item"><a data-message="9" href="#message-9"><span class="nav-num">09</span><span>Plan the Markdown submission</span></a></li><li class="nav-item"><a data-message="10" href="#message-10"><span class="nav-num">10</span><span>Repository and document structure</span></a><details class="subnav"><summary>Sections (6)</summary><ul><li><a href="#message-10-section-1">1. Which file format should you use?</a></li><li><a href="#message-10-section-2">2. How should your GitHub repository look?</a></li><li><a href="#message-10-section-3">3. What should each of the 14 sections contain?</a></li><li><a href="#message-10-section-4">4. How to write the Markdown document</a></li><li><a href="#message-10-section-5">5. How to create it using VS Code</a></li><li><a href="#message-10-section-6">6. My final recommendation</a></li></ul></details></li><li class="nav-item"><a data-message="11" href="#message-11"><span class="nav-num">11</span><span>Request Gemini frontend prompt</span></a></li><li class="nav-item"><a data-message="12" href="#message-12"><span class="nav-num">12</span><span>Complete React frontend build prompt</span></a><details class="subnav"><summary>Sections (23)</summary><ul><li><a href="#message-12-section-1">1. Complete frontend development prompt for Gemini</a></li><li><a href="#message-12-section-2">Project: 10 Billion Accounts – Signup Name Check System</a></li><li><a href="#message-12-section-3">1. TECH STACK</a></li><li><a href="#message-12-section-4">2. APPLICATION OBJECTIVE</a></li><li><a href="#message-12-section-5">3. DESIGN AND UI/UX REQUIREMENTS</a></li><li><a href="#message-12-section-6">4. APPLICATION PAGES</a></li><li><a href="#message-12-section-7">PAGE 1: Landing Page / Signup Interface</a></li><li><a href="#message-12-section-8">5. USERNAME AVAILABILITY FUNCTIONALITY</a></li><li><a href="#message-12-section-9">6. EMAIL AVAILABILITY FUNCTIONALITY</a></li><li><a href="#message-12-section-10">7. DEMO API SERVICE IMPLEMENTATION</a></li><li><a href="#message-12-section-11">8. REGISTRATION FUNCTIONALITY</a></li><li><a href="#message-12-section-12">9. PAGE 2: DEMO DASHBOARD</a></li><li><a href="#message-12-section-13">10. PAGE 3: LOGIN PAGE</a></li><li><a href="#message-12-section-14">11. PAGE 4: SYSTEM INFORMATION PAGE</a></li><li><a href="#message-12-section-15">12. COMPONENT ARCHITECTURE</a></li><li><a href="#message-12-section-16">13. PROJECT FILE STRUCTURE</a></li><li><a href="#message-12-section-17">14. RESPONSIVE DESIGN</a></li><li><a href="#message-12-section-18">15. FUNCTIONAL REQUIREMENTS</a></li><li><a href="#message-12-section-19">16. CODE QUALITY REQUIREMENTS</a></li><li><a href="#message-12-section-20">17. FINAL OUTPUT INSTRUCTIONS</a></li><li><a href="#message-12-section-21">2. What your frontend should look like</a></li><li><a href="#message-12-section-22">3. How to start your React project</a></li><li><a href="#message-12-section-23">4. Important things to verify after Gemini generates the frontend</a></li></ul></details></li><li class="nav-item"><a data-message="13" href="#message-13"><span class="nav-num">13</span><span>Frontend ready with demo data</span></a></li><li class="nav-item"><a data-message="14" href="#message-14"><span class="nav-num">14</span><span>Backend development roadmap</span></a><details class="subnav"><summary>Sections (7)</summary><ul><li><a href="#message-14-section-1">Next development roadmap</a></li><li><a href="#message-14-section-2">Step 1: Create your backend</a></li><li><a href="#message-14-section-3">Backend folder structure</a></li><li><a href="#message-14-section-4">Step 2: Build these APIs first</a></li><li><a href="#message-14-section-5">Step 3: Important database design</a></li><li><a href="#message-14-section-6">My recommendation</a></li><li><a href="#message-14-section-7">Let's start with the backend.</a></li></ul></details></li><li class="nav-item"><a data-message="15" href="#message-15"><span class="nav-num">15</span><span>Request step-by-step Codex prompts</span></a></li><li class="nav-item"><a data-message="16" href="#message-16"><span class="nav-num">16</span><span>Step 1 — Inspect the frontend</span></a><details class="subnav"><summary>Sections (9)</summary><ul><li><a href="#message-16-section-1">1. What we are going to build</a></li><li><a href="#message-16-section-2">2. Complete development steps</a></li><li><a href="#message-16-section-3">3. Step 1 — Inspect your existing frontend</a></li><li><a href="#message-16-section-4">Step 1: Analyse My Existing React Frontend Before Backend Development</a></li><li><a href="#message-16-section-5">Your tasks</a></li><li><a href="#message-16-section-6">Target backend technology</a></li><li><a href="#message-16-section-7">Important instructions</a></li><li><a href="#message-16-section-8">Expected output</a></li><li><a href="#message-16-section-9">4. What you should do now</a></li></ul></details></li><li class="nav-item"><a data-message="17" href="#message-17"><span class="nav-num">17</span><span>Share the Codex response</span></a></li><li class="nav-item"><a data-message="18" href="#message-18"><span class="nav-num">18</span><span>Step 2 — Define the API contract</span></a><details class="subnav"><summary>Sections (15)</summary><ul><li><a href="#message-18-section-1">Step 2 — Define the API contract</a></li><li><a href="#message-18-section-2">Step 2: Define the Complete Backend API Contract</a></li><li><a href="#message-18-section-3">Technology</a></li><li><a href="#message-18-section-4">1. Define these API endpoints</a></li><li><a href="#message-18-section-5">Availability</a></li><li><a href="#message-18-section-6">Authentication</a></li><li><a href="#message-18-section-7">Dashboard</a></li><li><a href="#message-18-section-8">2. Define request and response formats</a></li><li><a href="#message-18-section-9">3. Registration rules</a></li><li><a href="#message-18-section-10">4. Authentication rules</a></li><li><a href="#message-18-section-11">5. Dashboard rules</a></li><li><a href="#message-18-section-12">6. Frontend compatibility</a></li><li><a href="#message-18-section-13">7. Documentation</a></li><li><a href="#message-18-section-14">Important instructions</a></li><li><a href="#message-18-section-15">What happens after Step 2?</a></li></ul></details></li><li class="nav-item"><a data-message="19" href="#message-19"><span class="nav-num">19</span><span>Request the next prompt</span></a></li><li class="nav-item"><a data-message="20" href="#message-20"><span class="nav-num">20</span><span>Step 3 — Build the backend foundation</span></a><details class="subnav"><summary>Sections (14)</summary><ul><li><a href="#message-20-section-1">Step 3 — Backend setup and database foundation</a></li><li><a href="#message-20-section-2">Step 3: Build AccountCheck Backend Foundation</a></li><li><a href="#message-20-section-3">1. First inspect existing documentation</a></li><li><a href="#message-20-section-4">2. Create backend folder</a></li><li><a href="#message-20-section-5">3. Initialize backend</a></li><li><a href="#message-20-section-6">4. Configure Express</a></li><li><a href="#message-20-section-7">5. Configure environment variables</a></li><li><a href="#message-20-section-8">6. Configure Prisma and CockroachDB</a></li><li><a href="#message-20-section-9">7. Create Prisma client</a></li><li><a href="#message-20-section-10">8. Configure scripts</a></li><li><a href="#message-20-section-11">9. Documentation</a></li><li><a href="#message-20-section-12">10. Testing</a></li><li><a href="#message-20-section-13">Important restrictions</a></li><li><a href="#message-20-section-14">What you should expect after this step</a></li></ul></details></li><li style="border-top:1px solid #dce3ec;margin:16px 0 8px;padding:10px 5px 0;color:#607084;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.06em">Implementation prompt drafts</li><li class="nav-item"><a href="#reference-step-4"><span class="nav-num">S4</span><span>Connect CockroachDB and verify the database</span></a></li><li class="nav-item"><a href="#reference-step-5"><span class="nav-num">S5</span><span>Implement username availability API</span></a></li><li class="nav-item"><a href="#reference-step-6"><span class="nav-num">S6</span><span>Implement email availability API</span></a></li><li class="nav-item"><a href="#reference-step-7"><span class="nav-num">S7</span><span>Build account registration and protect uniqueness</span></a></li><li class="nav-item"><a href="#reference-step-8"><span class="nav-num">S8</span><span>Implement login, JWT and current session</span></a></li><li class="nav-item"><a href="#reference-step-9"><span class="nav-num">S9</span><span>Connect the React frontend to the real backend</span></a></li><li class="nav-item"><a href="#reference-step-10"><span class="nav-num">S10</span><span>Concurrency, reliability and integration tests</span></a></li><li class="nav-item"><a href="#reference-step-11"><span class="nav-num">S11</span><span>Add optional Redis availability caching</span></a></li><li class="nav-item"><a href="#reference-step-12"><span class="nav-num">S12</span><span>Security review and bounded performance benchmarks</span></a></li><li class="nav-item"><a href="#reference-step-13"><span class="nav-num">S13</span><span>Prepare final design documents and submission</span></a></li><li class="nav-item"><a href="#reference-step-14"><span class="nav-num">S14</span><span>Deployment and final end-to-end verification</span></a></li></ol></div></aside>
+<main class="main"><header class="archive-strip top"><div class="top-in"><span class="brand">AccountCheck</span><span class="top-label">AI development history / ChatGPT</span><span class="pill">Planning &amp; build</span></div></header>
+<header class="hero"><h1>10 Billion Accounts — Signup Name Check</h1><p>Challenge selection, architecture, frontend planning and backend implementation.</p></header>
+
+<article id="message-1" class="message user" data-number="1"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 01 · Copyedited prompt</span></div><h2>Understanding the four challenges</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">I received a message from a recruiter asking me to choose and solve one system design challenge. These are the four options:</div><div class="paragraph">1. 10 Billion Accounts (Signup Name Check): Check username and email availability quickly, prevent duplicate registrations, and manage memory efficiently.
+2. 1 TB/Day Webhooks (Firehose Inbox): Receive a large volume of events, avoid duplicate processing, and store the events safely in S3.
+3. 100M/Min Rate Limiter (Traffic Cop): Control API traffic globally, allow normal bursts, and handle cache or network failures.
+4. Cross-Region Money Ledger (Zero-Loss Transfers): Transfer money safely across regions without losing or duplicating money.</div><div class="paragraph">The assignment allows AI and any technology stack. I need to submit a Markdown design document in a GitHub repository within 72 hours. Please explain each problem briefly in simple English so I can understand the options.</div></div></details></article><article id="message-2" class="message assistant" data-number="2"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 02 · Condensed response</span></div><h2>Simple explanation of the options</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">You need to choose one of the four problems and submit a system design document. Here is a simple overview:
+</div><h4 id="message-2-section-1" class="content-heading">1. 10 Billion Accounts</h4><div class="paragraph">Design a signup system that can quickly tell whether a username or email is taken. If two people try to register the same name, only one should succeed. The system must avoid loading all account records into application memory.
+</div><h4 id="message-2-section-2" class="content-heading">2. 1 TB/Day Webhooks</h4><div class="paragraph">Design a system that receives a huge amount of incoming event data, stores it safely in Amazon S3, avoids processing duplicate events, and continues working when other services fail.
+</div><h4 id="message-2-section-3" class="content-heading">3. 100M/Min Rate Limiter</h4><div class="paragraph">Design a system that limits excessive API requests from users or API keys while allowing normal traffic bursts. It should operate across regions and handle Redis or network problems.
+</div><h4 id="message-2-section-4" class="content-heading">4. Cross-Region Money Ledger</h4><div class="paragraph">Design a system that transfers money safely between accounts in different regions. It must prevent money from being lost or duplicated and provide a reliable audit trail.
+</div><h4 id="message-2-section-5" class="content-heading">Recommendation</h4><div class="paragraph">Problem 1 is a good starting point because it connects to your full-stack development experience and introduces database indexing, concurrency, caching and scalability. You should be able to explain the design decisions and limitations during the review.</div></div></details></article><article id="message-3" class="message user" data-number="3"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 03 · Copyedited prompt</span></div><h2>Choose the signup challenge</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Please explain the first problem in more detail and give me a solution in simple English. I want to understand exactly what the problem is.</div></div></details></article><article id="message-4" class="message assistant" data-number="4"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 04 · Original response text</span></div><h2>Detailed problem and proposed solution</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Let's select <strong>Problem 1 – 10 Billion Accounts (Signup Name Check)</strong>.</div><div class="paragraph">I will explain it as if we are designing a real signup system for Instagram or Gmail. First, let's understand exactly what problem the company wants you to solve, then we will build the solution step by step.
+</div><h3 id="message-4-section-1" class="content-heading">1. Understand the exact problem</h3><div class="paragraph">
+Imagine you are developing a website where users can create accounts.</div><div class="paragraph">During signup, the user enters:</div><div class="paragraph">- Name: Rohit
+- Email: rohit123@gmail.com
+- Username: rohit123
+- Password: ********</div><div class="paragraph">When the user enters <code>rohit123</code>, your application needs to check whether someone has already registered with that username.</div><div class="paragraph">For example:</div><div class="paragraph"><strong>Scenario A: Username is available</strong></div><div class="paragraph">1. Rohit enters <code>rohit123</code>.
+2. Backend checks the database.
+3. No account has this username.
+4. Frontend displays a green message: Username available.
+5. Rohit can continue signup.</div><div class="paragraph"><strong>Scenario B: Username is already taken</strong></div><div class="paragraph">1. Rohit enters <code>rohit123</code>.
+2. Backend checks the database.
+3. Another user already owns it.
+4. Frontend displays: Username already taken.
+5. Rohit must choose another username.</div><div class="paragraph">This is the basic functionality.
+</div><h4 id="message-4-section-2" class="content-heading">But why is this a system design challenge?</h4><div class="paragraph">
+Because the company is not asking you to build a normal signup page.</div><div class="paragraph">It is asking:</div><div class="paragraph"><strong>How can we build this username-checking system when we have 10 BILLION accounts and millions of people are checking usernames simultaneously?</strong></div><div class="paragraph">Let's understand the four difficult parts.
+</div><h5 id="message-4-section-3" class="content-heading">Challenge 1: 10 billion accounts</h5><div class="paragraph">
+Imagine 10 billion people have registered on your platform.</div><div class="paragraph">You cannot simply put all account information into one small database server.</div><div class="paragraph">You need a system that distributes account data across multiple database servers.
+</div><h5 id="message-4-section-4" class="content-heading">Challenge 2: Check in milliseconds</h5><div class="paragraph">
+Imagine a user enters a username.</div><div class="paragraph">The system should respond very quickly, ideally within a few milliseconds for the availability-check operation under normal conditions.</div><div class="paragraph">The user should not have to wait 5–10 seconds.
+</div><h5 id="message-4-section-5" class="content-heading">Challenge 3: Two people choose the same username</h5><div class="paragraph">
+Imagine two people try to register <code>rohit123</code> at exactly the same time.</div><div class="paragraph"><strong>User A</strong></div><div class="paragraph">Wants <code>rohit123</code></div><div class="paragraph"><strong>User B</strong></div><div class="paragraph">Wants <code>rohit123</code></div><div class="paragraph"><strong>Both check availability</strong></div><div class="paragraph">Username appears available to both!</div><div class="paragraph"><strong>Both attempt registration</strong></div><div class="paragraph"><strong>User A</strong></div><div class="paragraph">Registration successful</div><div class="paragraph"><strong>User B</strong></div><div class="paragraph">Registration rejected</div><div class="paragraph">Only one user should successfully own the username.</div><div class="paragraph">This problem is called a <strong>race condition</strong>.</div><div class="paragraph">Your design must guarantee that the username can never be registered by two users.
+</div><h5 id="message-4-section-6" class="content-heading">Challenge 4: Running out of memory</h5><div class="paragraph">
+Imagine you store all 10 billion usernames in your server's RAM.</div><div class="paragraph">That would require enormous memory and be extremely expensive.</div><div class="paragraph">You need to design a system that checks usernames efficiently without keeping the entire database in RAM.</div><div class="paragraph">---
+</div><h3 id="message-4-section-7" class="content-heading">2. Our proposed solution</h3><div class="paragraph">
+We will use a combination of:</div><div class="paragraph">- API Gateway – receives signup requests.
+- Node.js + Express – handles application logic.
+- Redis – provides fast caching and optional filtering.
+- Distributed database – permanently stores account information.
+- Database unique constraint – prevents duplicate usernames.
+- Sharding – distributes accounts across multiple database servers.
+</div><h4 id="message-4-section-8" class="content-heading">Architecture of our system</h4><div class="paragraph">
+Here is how our system will work:</div><div class="paragraph">| Component | Simple responsibility |
+|---|---|
+| API Gateway | Receives requests |
+| Node.js + Express | Processes requests |
+| Redis | Stores frequently checked results temporarily |
+| Bloom Filter | Quickly tells whether a username is definitely absent or possibly present |
+| Distributed Database | Stores actual registered accounts |
+| Sharding | Divides accounts across multiple database servers |</div><div class="paragraph">Let's understand the most important concepts.
+</div><h5 id="message-4-section-9" class="content-heading">A. Sharding – divide the database</h5><div class="paragraph">
+Instead of storing 10 billion accounts on one server, divide them across multiple servers.</div><div class="paragraph">For example:</div><div class="paragraph"><strong>Application Server</strong></div><div class="paragraph">Receives username: <code>rohit123</code></div><div class="paragraph"><strong>Hash username to find its server</strong></div><div class="paragraph"><strong>Database Shard 1</strong>
+Accounts partition 1</div><div class="paragraph"><strong>Database Shard 2</strong>
+Accounts partition 2</div><div class="paragraph"><strong>Database Shard 3</strong>
+Accounts partition 3</div><div class="paragraph"><strong>Database Shard 4</strong>
+Accounts partition 4</div><div class="paragraph">Illustrative four-shard architecture. A production system would use many more partitions.</div><div class="paragraph">For example:</div><div class="paragraph">- <code>rohit123</code> → Shard 1
+- <code>ajay456</code> → Shard 3
+- <code>ram789</code> → Shard 2</div><div class="paragraph">We use a hash function to determine which shard owns a username.</div><div class="paragraph">The important rule: <strong>The same username must always go to the same authoritative shard.</strong></div><div class="paragraph">This makes it possible to enforce uniqueness without checking every database server.
+</div><h5 id="message-4-section-10" class="content-heading">B. Bloom Filter – fast username checking</h5><div class="paragraph">
+This is one of the important concepts in our solution.</div><div class="paragraph">A Bloom Filter is a memory-efficient data structure that helps check whether an item might exist in a database.</div><div class="paragraph">Think of it like a quick security checker.</div><div class="paragraph">It gives two possible answers:</div><div class="paragraph">1. Definitely not present.
+2. Possibly present.</div><div class="paragraph">Example:</div><div class="paragraph">| Username | Bloom Filter result |
+|---|---|
+| rohit123 | Possibly present |
+| ajay456 | Definitely absent |
+| ram789 | Possibly present |</div><div class="paragraph"><strong>Important:</strong> A Bloom Filter can sometimes say an unavailable username might exist even when it doesn't. This is called a false positive.</div><div class="paragraph">But it never says an existing item is definitely absent, assuming the filter is correctly maintained.</div><div class="paragraph">How do we use it?</div><div class="paragraph">- Definitely absent → We can quickly report available at the time of checking.
+- Possibly present → Check the actual database to confirm.</div><div class="paragraph">A Bloom Filter does not replace the database. It is only a performance optimization.
+</div><h5 id="message-4-section-11" class="content-heading">C. Redis – temporary fast storage</h5><div class="paragraph">
+Suppose 10,000 people check the username <code>rohit123</code>.</div><div class="paragraph">Instead of asking the database every time, we can temporarily cache the result in Redis.</div><div class="paragraph">Example:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>Username: rohit123
+
+First request:
+Redis → Cache miss
+Database → Username taken
+Redis → Store result temporarily
+
+Next request:
+Redis → Cache hit
+Response → Username taken</code></pre></div><div class="paragraph">
+This reduces repeated database queries.</div><div class="paragraph">However, Redis results can become outdated. Therefore, Redis must never be the final authority for registration.
+</div><h5 id="message-4-section-12" class="content-heading">D. Unique constraint – prevent duplicate registration</h5><div class="paragraph">
+This is the most important part of our solution.</div><div class="paragraph">Even if two people check the same username and both receive an available response, the database must decide who gets it.</div><div class="paragraph">We create a unique constraint on the normalized username.</div><div class="paragraph">Example:
+</div><div class="code-wrap"><div class="code-head"><span>sql</span><button type="button" class="copy">Copy</button></div><pre><code>CREATE TABLE users (
+    user_id UUID PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL
+);</code></pre></div><div class="paragraph">
+When two users register simultaneously:</div><div class="paragraph">- User A attempts to insert <code>rohit123</code>.
+- User B attempts to insert <code>rohit123</code>.
+- Database accepts User A.
+- Database rejects User B because the username already exists.</div><div class="paragraph">This is enforced atomically by the database, not by a previous availability check.</div><div class="paragraph">---
+</div><h3 id="message-4-section-13" class="content-heading">3. Complete request flow</h3><div class="paragraph">
+Now let's understand how everything works together.</div><div class="paragraph">1. <strong>User enters username</strong></div><div class="paragraph">   Example: <code>rohit123</code>
+2. <strong>Frontend sends API request</strong></div><div class="paragraph">   <code>GET /api/check-username?username=rohit123</code>
+3. <strong>Node.js receives the request</strong></div><div class="paragraph">   Validate and normalize the username.
+4. <strong>Check Redis cache</strong></div><div class="paragraph">   If a fresh cached result exists, return it.
+5. <strong>Check Bloom Filter</strong></div><div class="paragraph">   If definitely absent, report available at that moment. If possibly present, query the database.
+6. <strong>Find the correct database shard</strong></div><div class="paragraph">   Hash the normalized username to find its authoritative shard.
+7. <strong>Return the result</strong></div><div class="paragraph">   Username taken or username available.</div><div class="paragraph">Registration has a separate critical flow:</div><div class="paragraph">1. User submits the signup form.
+2. Backend validates the information.
+3. Backend routes the username to its authoritative shard.
+4. Database performs an atomic insert with a unique constraint.
+5. If successful, account is created.
+6. If another user already registered that username, return HTTP <code>409 Conflict</code>.
+7. Update or invalidate relevant caches and Bloom Filter data.</div><div class="paragraph"><strong>Remember:</strong> Checking availability and actually claiming a username are two different operations.</div><div class="paragraph">---
+</div><h3 id="message-4-section-14" class="content-heading">4. API design</h3><div class="paragraph">
+We need two main APIs.</div><div class="paragraph"><strong>API 1: Check username availability</strong>
+</div><div class="code-wrap"><div class="code-head"><span>http</span><button type="button" class="copy">Copy</button></div><pre><code>GET /api/check-username?username=rohit123</code></pre></div><div class="paragraph">
+Example response:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "username": "rohit123",
+  "available": true,
+  "message": "Username is available"
+}</code></pre></div><div class="paragraph">
+<strong>API 2: Register a new user</strong>
+</div><div class="code-wrap"><div class="code-head"><span>http</span><button type="button" class="copy">Copy</button></div><pre><code>POST /api/signup</code></pre></div><div class="paragraph">
+Request:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "username": "rohit123",
+  "email": "rohit@gmail.com",
+  "password": "[REDACTED: example password]"
+}</code></pre></div><div class="paragraph">
+Successful response:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "success": true,
+  "message": "Account created successfully"
+}</code></pre></div><div class="paragraph">
+If username is already registered:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "success": false,
+  "message": "Username already taken"
+}</code></pre></div><div class="paragraph">
+HTTP status: <code>409 Conflict</code>.
+</div><h3 id="message-4-section-15" class="content-heading">5. What happens if something fails?</h3><div class="paragraph">
+A good system design must also handle failures.</div><div class="paragraph">| Problem | Our solution |
+|---|---|
+| Redis crashes | Query the database directly |
+| Bloom Filter unavailable | Query the database directly |
+| Database shard crashes | Use replicated database infrastructure and failover |
+| Two users register the same username | Database unique constraint |
+| Network becomes slow | Timeouts and controlled retries |
+| Cache has outdated information | Database remains the source of truth |</div><div class="paragraph">For database replication, we should use a reliable failover strategy that avoids two servers accepting conflicting writes.
+</div><h3 id="message-4-section-16" class="content-heading">6. Technology stack</h3><div class="paragraph">
+My suggested stack:</div><div class="paragraph">| Layer | Technology |
+|---|---|
+| Backend | Node.js + Express |
+| Database | Distributed SQL database |
+| Cache | Redis |
+| Fast filtering | Bloom Filter |
+| Load balancing | NGINX |
+| Deployment | Docker |
+| Monitoring | Prometheus + Grafana |
+| Architecture | Distributed system with sharding and replication |</div><div class="paragraph">We can use CockroachDB or YugabyteDB as candidates for distributed SQL, but the final database choice needs to consider write latency, consistency, availability and operational complexity.
+</div><h3 id="message-4-section-17" class="content-heading">7. Important concepts you need to understand before writing the document</h3><div class="paragraph">
+| Concept | What it means |
+|---|---|
+| Sharding | Splitting data across servers |
+| Caching | Temporarily storing frequently requested data |
+| Bloom Filter | Quickly checking whether data might exist |
+| Hashing | Converting a username into a value used for routing |
+| Race Condition | Two requests competing at the same time |
+| Unique Constraint | Preventing duplicate usernames |
+| Replication | Keeping copies of data on other servers |
+| Load Balancing | Distributing incoming requests |
+| Eventual Consistency | Data copies may take time to become identical |
+| Strong Consistency | Reads and writes respect a single agreed ordering |
+</div><h3 id="message-4-section-18" class="content-heading">8. Our final design document structure</h3><div class="paragraph">
+This is what we should submit in the GitHub repository.</div><div class="paragraph"><strong>10-billion-accounts-design.md</strong></div><div class="paragraph">1. Problem Statement
+2. Understanding the Requirements
+3. Functional Requirements
+4. Non-Functional Requirements
+5. Proposed System Architecture
+6. Database Design and Sharding
+7. Bloom Filter and Redis
+8. API Design
+9. Signup and Username Check Flow
+10. Concurrency Handling
+11. Failure Handling
+12. Scalability and Performance
+13. Security
+14. Trade-offs and Future Improvements</div><div class="paragraph">---
+</div><h3 id="message-4-section-19" class="content-heading">9. My suggestion: How we should complete this challenge</h3><div class="paragraph">
+Don't immediately generate a 10-page document using AI. First understand the architecture because the company may ask you to explain it in a virtual meeting.</div><div class="paragraph">Let's work in three stages:</div><div class="paragraph">1. <strong>Understanding:</strong> Learn each component and why we need it.
+2. <strong>Design:</strong> Finalize the architecture, database strategy, request flows and failure handling.
+3. <strong>Submission:</strong> Write a professional system design document in Markdown and upload it to GitHub.</div><div class="paragraph">First concept to master</div><div class="paragraph"><strong>One important question to check your understanding:</strong></div><div class="paragraph">Imagine two users are registering the username <code>rohit123</code> at exactly the same time.</div><div class="paragraph">Both users first check availability and receive:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "available": true
+}</code></pre></div><div class="paragraph">
+What should happen when both users finally click the Register button?</div><div class="paragraph"><strong>Choose your answer:</strong></div><div class="paragraph">- Both users should be registered because both saw that the username was available.
+- Only one user should be registered. The database unique constraint rejects the other request.
+- Redis should decide which user can register.
+- The backend should check availability again and then allow both users.</div><div class="paragraph">Check my answer</div><div class="paragraph">We will build the solution based on your understanding, so you can confidently explain it to the company during the review.</div></div></details></article><article id="message-5" class="message user" data-number="5"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 05 · Copyedited prompt</span></div><h2>Refine the solution and stack</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">I understand the problem now. Please explain the solution again in more detail and recommend the final technology stack.</div></div></details></article><article id="message-6" class="message assistant" data-number="6"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 06 · Original response text</span></div><h2>Complete system architecture</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><h3 id="message-6-section-1" class="content-heading">Problem 1: 10 Billion Accounts – Complete System Design Solution</h3><div class="paragraph">
+We will now design the complete solution properly, as if we are presenting it to the company's engineering team.</div><div class="paragraph">Our goal is not just to make a username-checking API. Our goal is to design a system that can handle <strong>10 billion registered accounts, millions of simultaneous requests, fast username checks, and zero duplicate usernames.</strong></div><div class="paragraph">First, remember the central problem:</div><div class="paragraph">&gt; When a user enters a username or email during signup, the system must quickly check whether it is already registered. Even if multiple users try to register the same username simultaneously, only one registration must succeed.
+</div><h3 id="message-6-section-2" class="content-heading">1. Proposed solution – high-level architecture</h3><div class="paragraph">
+Our solution will use a distributed architecture with:</div><div class="paragraph">1. Load Balancer
+2. API Gateway
+3. Node.js application servers
+4. Redis cache
+5. Username hashing and shard routing
+6. Distributed database
+7. Database replication and failover
+</div><h4 id="message-6-section-3" class="content-heading">System architecture</h4><div class="paragraph">
+<strong>Users / Signup Applications</strong></div><div class="paragraph">Millions of users checking usernames</div><div class="paragraph">HTTPS requests</div><div class="paragraph"><strong>Load Balancer + API Gateway</strong></div><div class="paragraph">Distributes traffic and applies basic request protection</div><div class="paragraph"><strong>Node.js + Express Application Servers</strong></div><div class="paragraph">Validation, normalization, caching and business logic</div><div class="paragraph"><strong>Redis Cluster</strong>
+Fast temporary cache</div><div class="paragraph"><strong>Hash Router</strong>
+Finds correct database shard</div><div class="paragraph"><strong>Distributed Database Layer</strong></div><div class="paragraph"><strong>Shard 1</strong>
+Unique index + replicas</div><div class="paragraph"><strong>Shard 2</strong>
+Unique index + replicas</div><div class="paragraph"><strong>Shard 3</strong>
+Unique index + replicas</div><div class="paragraph"><strong>Shard 4</strong>
+Unique index + replicas</div><div class="paragraph">Illustrative shards; production capacity and partition count are determined by load testing.</div><div class="paragraph">Now let's understand each component and why we need it.
+</div><h3 id="message-6-section-4" class="content-heading">2. How each component works</h3><h4 id="message-6-section-5" class="content-heading">A. Load Balancer</h4><div class="paragraph">
+<strong>Problem:</strong> Millions of users can send requests at the same time. One Node.js server cannot handle all the traffic.</div><div class="paragraph"><strong>Solution:</strong> We deploy multiple application servers and put a load balancer in front of them.</div><div class="paragraph">Example:</div><div class="paragraph"><strong>Load Balancer</strong></div><div class="paragraph"><strong>Server 1</strong>
+Node.js API</div><div class="paragraph"><strong>Server 2</strong>
+Node.js API</div><div class="paragraph"><strong>Server 3</strong>
+Node.js API</div><div class="paragraph">For example:</div><div class="paragraph">- Request 1 → Server 1
+- Request 2 → Server 2
+- Request 3 → Server 3</div><div class="paragraph">If one server becomes unhealthy, the load balancer stops sending it new requests.</div><div class="paragraph"><strong>Technology:</strong> AWS Application Load Balancer.
+</div><h4 id="message-6-section-6" class="content-heading">B. API Gateway</h4><div class="paragraph">
+The API Gateway is the entry point for API requests.</div><div class="paragraph">Its responsibilities:</div><div class="paragraph">- Receive HTTP requests.
+- Validate request format.
+- Apply rate limiting.
+- Handle authentication where required.
+- Route requests to backend services.</div><div class="paragraph">Example:
+</div><div class="code-wrap"><div class="code-head"><span>http</span><button type="button" class="copy">Copy</button></div><pre><code>GET /api/v1/usernames/rohit123/availability</code></pre></div><h4 id="message-6-section-7" class="content-heading">C. Node.js + Express</h4><div class="paragraph">
+This is our main backend application.</div><div class="paragraph">It performs:</div><div class="paragraph">1. Username validation.
+2. Username normalization.
+3. Redis cache lookup.
+4. Database shard selection.
+5. Availability response.
+6. Signup processing.</div><div class="paragraph">Example:
+</div><div class="code-wrap"><div class="code-head"><span>javascript</span><button type="button" class="copy">Copy</button></div><pre><code>app.get(
+  "/api/v1/usernames/:username/availability",
+  checkUsernameAvailability
+);</code></pre></div><div class="paragraph">
+We can run multiple Node.js instances behind the load balancer.
+</div><h4 id="message-6-section-8" class="content-heading">D. Redis – fast caching</h4><div class="paragraph">
+Imagine 100,000 users repeatedly check the username <code>rohit123</code>.</div><div class="paragraph">Without caching, every request would query the database.</div><div class="paragraph">Redis can temporarily store recently checked results.</div><div class="paragraph">Example:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>Request 1:
+Username = rohit123
+
+Redis → Cache MISS
+Database → Username taken
+Redis → Cache result
+
+Request 2:
+Redis → Cache HIT
+Return cached result</code></pre></div><div class="paragraph">
+This reduces database traffic.</div><div class="paragraph"><strong>Important design decision:</strong> Redis is not our source of truth.</div><div class="paragraph">Why?</div><div class="paragraph">Because cached results can become outdated.</div><div class="paragraph">For example:</div><div class="paragraph">1. Redis says username is available.
+2. Another user registers it.
+3. Redis still has the old available result.</div><div class="paragraph">Therefore:</div><div class="paragraph">- Cache is only an optimization.
+- Use a short TTL, such as 5–30 seconds, as an initial tuning choice.
+- Invalidate the relevant cache after successful registration.
+- Always verify registration against the authoritative database.</div><div class="paragraph">A cached availability result is only a temporary indication, not a reservation.
+</div><h4 id="message-6-section-9" class="content-heading">E. Hashing and database sharding</h4><div class="paragraph">
+This is one of the most important parts of the architecture.</div><div class="paragraph"><strong>Problem:</strong> A single database server should not have to handle all 10 billion accounts.</div><div class="paragraph"><strong>Solution:</strong> Divide accounts across multiple database shards.</div><div class="paragraph">A shard is simply one part of a large database.</div><div class="paragraph">For example:</div><div class="paragraph">| Shard | Example accounts |
+|---|---|
+| Shard 1 | rohit123, ajay123 |
+| Shard 2 | ram123, amit123 |
+| Shard 3 | priya123, neha123 |
+| Shard 4 | other usernames |</div><div class="paragraph">We use a deterministic hash function to find the correct shard.</div><div class="paragraph">Example:
+</div><div class="code-wrap"><div class="code-head"><span>javascript</span><button type="button" class="copy">Copy</button></div><pre><code>const crypto = require("crypto");
+
+function getShard(username, totalShards) {
+  const hash = crypto
+    .createHash("sha256")
+    .update(username)
+    .digest();
+
+  const number = hash.readUInt32BE(0);
+
+  return number % totalShards;
+}
+
+console.log(getShard("rohit123", 4));</code></pre></div><div class="paragraph">
+This is an illustrative routing function, not production-ready shard management.</div><div class="paragraph">In production, we would use a consistent or directory-based partition mapping to make shard expansion easier.</div><div class="paragraph"><strong>Why is this useful?</strong></div><div class="paragraph">When a user searches for <code>rohit123</code>, we calculate its shard and query only that shard.</div><div class="paragraph">We don't need to search all database servers.</div><div class="paragraph">One important rule: all operations for the same normalized username must route to the same authoritative shard.
+</div><h4 id="message-6-section-10" class="content-heading">F. Distributed Database – permanent account storage</h4><div class="paragraph">
+This is the most important component.</div><div class="paragraph">We need a database that can store 10 billion accounts and prevent duplicate usernames and emails.</div><div class="paragraph">For our proposed design, we will use <strong>CockroachDB</strong>.</div><div class="paragraph">Why?</div><div class="paragraph">- Supports distributed SQL databases.
+- Automatically distributes data across nodes.
+- Supports transactions.
+- Supports unique constraints.
+- Replicates data for reliability.
+- Supports failover when a node becomes unavailable.
+</div><h5 id="message-6-section-11" class="content-heading">Database structure</h5><div class="paragraph">
+Our user table will look like this:</div><div class="paragraph">| user_id | username | email | password_hash |
+|---|---|---|---|
+| 101 | rohit123 | rohit@gmail.com | hashed value |
+| 102 | ajay123 | ajay@gmail.com | hashed value |
+| 103 | ram123 | ram@gmail.com | hashed value |</div><div class="paragraph">Example SQL:
+</div><div class="code-wrap"><div class="code-head"><span>sql</span><button type="button" class="copy">Copy</button></div><pre><code>CREATE TABLE users (
+    user_id UUID PRIMARY KEY,
+    username VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    password_hash STRING NOT NULL,
+
+    CONSTRAINT unique_username UNIQUE (username),
+    CONSTRAINT unique_email UNIQUE (email)
+);</code></pre></div><div class="paragraph">
+We also normalize usernames and emails before storing them, so case variations cannot bypass uniqueness.</div><div class="paragraph">For example:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>Rohit123
+rohit123
+ROHIT123</code></pre></div><div class="paragraph">
+If our username policy is case-insensitive, all three represent the same username.</div><div class="paragraph">The database must enforce the uniqueness rule on the normalized value.
+</div><h5 id="message-6-section-12" class="content-heading">How does the database handle 10 billion accounts?</h5><div class="paragraph">
+We distribute data across multiple database nodes.</div><div class="paragraph">For example:</div><div class="paragraph">- Node 1 stores some database ranges.
+- Node 2 stores other ranges.
+- Node 3 stores other ranges.
+- Replicas provide redundancy.</div><div class="paragraph">CockroachDB manages range placement and replication. We do not need to manually decide which Node.js server owns every account.</div><div class="paragraph"><strong>Important:</strong> CockroachDB's unique constraints are enforced transactionally, including across distributed ranges. This is why it is a stronger choice for our uniqueness requirement than a simple Redis-based design.
+</div><h4 id="message-6-section-13" class="content-heading">G. Database replication and failover</h4><div class="paragraph">
+What if one database node crashes?</div><div class="paragraph">We don't want users to lose account information or the complete system to stop working.</div><div class="paragraph">We use replication.</div><div class="paragraph">Example:</div><div class="paragraph"><strong>Database Range</strong></div><div class="paragraph"><strong>Replica 1</strong>
+Leader</div><div class="paragraph"><strong>Replica 2</strong>
+Follower</div><div class="paragraph"><strong>Replica 3</strong>
+Follower</div><div class="paragraph">Illustrative three-replica arrangement. CockroachDB uses consensus to commit writes and elect new leaders.</div><div class="paragraph">If a replica fails, the remaining healthy replicas can continue operating when a quorum is available.</div><div class="paragraph">We should deploy replicas across different availability zones to protect against individual infrastructure failures.</div><div class="paragraph">For multi-region deployment, we need to consider network latency, quorum placement and regional failure scenarios.</div><div class="paragraph">---
+</div><h3 id="message-6-section-14" class="content-heading">3. Complete username availability checking flow</h3><div class="paragraph">
+Now let's connect all the components.</div><div class="paragraph">Imagine the user enters <code>rohit123</code>.
+</div><h4 id="message-6-section-15" class="content-heading">Availability check – step by step</h4><div class="paragraph">
+1. <strong>User enters username</strong></div><div class="paragraph">   <code>rohit123</code>
+2. <strong>Frontend sends request</strong></div><div class="paragraph">   <code>GET /api/v1/usernames/rohit123/availability</code>
+3. <strong>Load balancer distributes request</strong></div><div class="paragraph">   Sends it to a healthy Node.js server.
+4. <strong>Node.js validates and normalizes username</strong></div><div class="paragraph">   Checks format, length and allowed characters.
+5. <strong>Check Redis</strong></div><div class="paragraph">   If a valid cached answer exists, return it. Otherwise, continue.
+6. <strong>Query CockroachDB</strong></div><div class="paragraph">   Perform an indexed lookup using the normalized username.
+7. <strong>Return response</strong></div><div class="paragraph">   If a matching username exists, return <code>available: false</code>. Otherwise return <code>available: true</code>.</div><div class="paragraph">Example response when username is available:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "username": "rohit123",
+  "available": true
+}</code></pre></div><div class="paragraph">
+Example response when username is taken:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "username": "rohit123",
+  "available": false
+}</code></pre></div><h4 id="message-6-section-16" class="content-heading">What happens during registration?</h4><div class="paragraph">
+This is a separate and more important flow.</div><div class="paragraph">1. User submits signup details.
+2. Backend validates username and email.
+3. Backend hashes the password using Argon2id.
+4. Backend attempts to insert the new account.
+5. CockroachDB checks both unique constraints transactionally.
+6. If no duplicate exists, the transaction commits.
+7. If a duplicate exists, the transaction fails with a uniqueness violation.
+8. Backend returns the appropriate response and invalidates related Redis cache entries.</div><div class="paragraph">The database is always the final authority.
+</div><h3 id="message-6-section-17" class="content-heading">4. How we prevent two users from registering the same username</h3><div class="paragraph">
+Let's understand the most important scenario in this challenge.</div><div class="paragraph">Two users want <code>rohit123</code>.</div><div class="paragraph"><strong>User A</strong></div><div class="paragraph"><code>rohit123</code></div><div class="paragraph"><strong>User B</strong></div><div class="paragraph"><code>rohit123</code></div><div class="paragraph"><strong>Both submit registration</strong></div><div class="paragraph"><strong>CockroachDB – unique constraint</strong>
+Both requests attempt to create the same normalized username.</div><div class="paragraph"><strong>User A</strong>
+Success
+Account created</div><div class="paragraph"><strong>User B</strong>
+Rejected
+HTTP 409</div><div class="paragraph">Even if both users received <code>available: true</code> during their initial check, only one registration can commit.</div><div class="paragraph">This is called <strong>atomic uniqueness enforcement</strong>.</div><div class="paragraph">We don't depend on frontend validation, Redis or a second availability check to guarantee uniqueness.</div><div class="paragraph">---
+</div><h3 id="message-6-section-18" class="content-heading">5. Handling failures</h3><div class="paragraph">
+A system designed for 10 billion accounts must be reliable.</div><div class="paragraph">| Failure | How our system handles it |
+|---|---|
+| Redis crashes | Bypass Redis and query database |
+| Node.js server crashes | Load balancer routes to another server |
+| Database node crashes | Replicas and quorum-based failover |
+| Duplicate signup | Unique constraint rejects duplicate |
+| Network timeout | Return controlled error; retry safely |
+| Cache becomes outdated | Database remains authoritative |
+| Database temporarily unavailable | Return retryable service error, never falsely claim registration succeeded |</div><div class="paragraph">For retries, we should also use an idempotency key for signup requests, so a retry after a network timeout doesn't accidentally create a second account or return a confusing result.
+</div><h3 id="message-6-section-19" class="content-heading">6. Important performance decisions</h3><div class="paragraph">
+The company specifically asks for username checking in milliseconds.</div><div class="paragraph">We need to explain how we achieve this.</div><div class="paragraph"><strong>1. Database indexes</strong></div><div class="paragraph">We create indexes on normalized username and email. This avoids scanning billions of rows.</div><div class="paragraph"><strong>2. Redis caching</strong></div><div class="paragraph">Frequently checked usernames can be served from cache.</div><div class="paragraph"><strong>3. Horizontal scaling</strong></div><div class="paragraph">We run multiple backend servers to handle more requests.</div><div class="paragraph"><strong>4. Distributed database</strong></div><div class="paragraph">We distribute account data across database nodes.</div><div class="paragraph"><strong>5. Connection pooling</strong></div><div class="paragraph">We reuse database connections rather than opening a new connection for every request.</div><div class="paragraph"><strong>6. Monitoring</strong></div><div class="paragraph">We measure API latency, database latency, cache hit rate and errors.</div><div class="paragraph">One important point: We should not promise a specific millisecond latency without testing. Our final document should define an SLO, such as p99 latency below 100 ms for availability checks, and explain that it must be validated through realistic load testing.
+</div><h3 id="message-6-section-20" class="content-heading">7. Final technology stack</h3><div class="paragraph">
+This is the technology stack I recommend for our submission.</div><div class="paragraph">Recommended production architecture</div><div class="paragraph"><strong>Frontend</strong>
+React.js
+Signup form and username availability feedback.</div><div class="paragraph"><strong>Backend</strong>
+Node.js + Express.js
+API handling and business logic.</div><div class="paragraph"><strong>Load Balancing / API Gateway</strong>
+NGINX + AWS Application Load Balancer
+Traffic distribution and request protection.</div><div class="paragraph"><strong>Caching</strong>
+Redis Cluster
+Frequently requested availability results.</div><div class="paragraph"><strong>Primary Database</strong>
+CockroachDB
+Distributed storage, transactions and unique constraints.</div><div class="paragraph"><strong>Containerization</strong>
+Docker
+Package and deploy application services.</div><div class="paragraph"><strong>Orchestration</strong>
+Kubernetes
+Manage multiple application instances.</div><div class="paragraph"><strong>Monitoring</strong>
+Prometheus + Grafana
+Monitor performance and failures.</div><div class="paragraph"><strong>Cloud Infrastructure</strong>
+AWS
+Deploy across multiple availability zones and regions.
+</div><h5 id="message-6-section-21" class="content-heading">Why are we not using MongoDB?</h5><div class="paragraph">
+MongoDB is excellent for many MERN applications.</div><div class="paragraph">But this particular challenge has a strong requirement for globally reliable uniqueness and transactional consistency.</div><div class="paragraph">CockroachDB provides distributed SQL transactions and unique constraints that are useful for this problem.
+</div><h5 id="message-6-section-22" class="content-heading">Why are we not using Bloom Filter in our final core architecture?</h5><div class="paragraph">
+We discussed Bloom Filters earlier.</div><div class="paragraph">However, they introduce additional complexity:</div><div class="paragraph">- They can return false positives.
+- They need reliable updates when accounts are created.
+- Stale filters can cause incorrect availability responses.</div><div class="paragraph">Our indexed database lookup and Redis cache are sufficient for the initial proposed architecture.</div><div class="paragraph">We can mention Bloom Filters as a possible future optimization, not as a required correctness mechanism.
+</div><h3 id="message-6-section-23" class="content-heading">8. Final design decisions</h3><div class="paragraph">
+| Requirement | Our solution |
+|---|---|
+| 10 billion accounts | Distributed database |
+| Fast availability checking | Redis + indexed database queries |
+| Multiple simultaneous requests | Multiple backend instances |
+| Duplicate username prevention | Database unique constraint |
+| Duplicate email prevention | Database unique constraint |
+| Database failures | Replication and failover |
+| Server failures | Load balancing |
+| Memory limitations | Database-backed storage and bounded cache |
+| Global availability | Multi-region infrastructure |</div><div class="paragraph"><strong>One important engineering consideration:</strong> Username and email uniqueness must both be guaranteed. CockroachDB's distributed transaction mechanism allows us to enforce both constraints even when their records are distributed. Multi-region writes may have higher latency, so region placement and consistency settings must be benchmarked.
+</div><h3 id="message-6-section-24" class="content-heading">9. What we will submit to GitHub</h3><div class="paragraph">
+Our final repository can look like this:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>10-billion-accounts/
+│
+├── README.md
+│
+├── docs/
+│   ├── problem-understanding.md
+│   ├── architecture.md
+│   ├── database-design.md
+│   ├── api-design.md
+│   ├── concurrency-handling.md
+│   ├── failure-handling.md
+│   └── scalability.md
+│
+└── diagrams/
+    ├── system-architecture.png
+    ├── signup-flow.png
+    └── concurrency-flow.png</code></pre></div><div class="paragraph">
+We can also combine everything into one polished <code>README.md</code> if the company prefers a single Markdown document.</div><div class="paragraph">---
+</div><h3 id="message-6-section-25" class="content-heading">10. Before moving forward – check your understanding</h3><div class="paragraph">
+I want you to understand the solution rather than simply copy it.</div><div class="paragraph"><strong>Architecture knowledge check</strong></div><div class="paragraph">0/4 answered</div><div class="paragraph"><strong>1. Why are we using Redis?</strong></div><div class="paragraph">- To permanently store all 10 billion accounts
+- To temporarily cache frequently requested results
+- To prevent duplicate registration by itself</div><div class="paragraph"><strong>2. Why are we using CockroachDB?</strong></div><div class="paragraph">- For frontend design
+- For storing images
+- For distributed storage and transactional uniqueness</div><div class="paragraph"><strong>3. What happens if two users register the same username simultaneously?</strong></div><div class="paragraph">- Both get registered
+- Database allows one and rejects the other
+- Redis decides randomly</div><div class="paragraph"><strong>4. Why do we use a load balancer?</strong></div><div class="paragraph">- To distribute requests across backend servers
+- To store passwords
+- To check usernames in Redis</div><div class="paragraph">Submit answers</div><div class="paragraph">After this, our next step should be to finalize the actual architecture diagram and database design, including how username and email uniqueness work, before writing the submission document.</div><div class="paragraph"><strong>Remember:</strong> The strongest submission is not the one with the most technologies. It is the one where every technology has a clear purpose and every important failure scenario has a technically correct solution.</div></div></details></article><article id="message-7" class="message user" data-number="7"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 07 · Copyedited prompt</span></div><h2>Request final solution</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">I understand everything. Please give me the final solution.</div></div></details></article><article id="message-8" class="message assistant" data-number="8"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 08 · Original response text</span></div><h2>Final design document</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Now let's prepare the <strong>final system design solution</strong> for your challenge. This is the version we can use as the foundation for your GitHub submission and technical discussion.</div><div class="paragraph">I have consolidated the architecture and removed unnecessary components. Each technology has a specific responsibility.
+</div><h3 id="message-8-section-1" class="content-heading">10 Billion Accounts – Signup Name Check</h3><div class="paragraph">
+Final proposed solution
+System Design Document
+</div><h3 id="message-8-section-2" class="content-heading">10 Billion Accounts – Signup Name Check</h3><h4 id="message-8-section-3" class="content-heading">1. Problem Statement</h4><div class="paragraph">
+Design a scalable and reliable username and email availability checking system that supports up to 10 billion registered accounts.</div><div class="paragraph">When users enter a username or email during signup, the system should quickly determine whether it is already registered.</div><div class="paragraph">The system must:</div><div class="paragraph">- Check username and email availability within milliseconds under normal operating conditions.
+- Support billions of registered accounts.
+- Handle millions of simultaneous requests.
+- Prevent two users from registering the same username or email.
+- Avoid storing the entire account database in application memory.
+- Continue operating during application server, cache, or database node failures.
+- Maintain data consistency and reliability across regions.
+</div><h4 id="message-8-section-4" class="content-heading">2. Proposed Solution</h4><div class="paragraph">
+We propose a distributed system using Node.js, Express.js, Redis, and CockroachDB.</div><div class="paragraph">The system uses:</div><div class="paragraph">- Distributed SQL database for permanent account storage.
+- Database indexes for fast username and email lookups.
+- Redis for caching frequently requested availability results.
+- Multiple backend instances for horizontal scaling.
+- Database-enforced unique constraints to prevent duplicate registrations.
+- Database replication for fault tolerance.
+- Load balancing to distribute incoming traffic.</div><div class="paragraph">The database remains the single source of truth for username and email uniqueness.
+</div><h4 id="message-8-section-5" class="content-heading">3. Technology Stack</h4><div class="paragraph">
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | React.js | Signup interface |
+| Backend | Node.js + Express.js | Business logic and APIs |
+| API Gateway | AWS API Gateway | API routing and request protection |
+| Load Balancer | AWS Application Load Balancer | Distribute traffic |
+| Cache | Redis Cluster | Cache availability results |
+| Database | CockroachDB | Distributed account storage |
+| Database Indexing | Unique B-tree indexes | Fast lookups and uniqueness |
+| Containerization | Docker | Package application services |
+| Orchestration | Kubernetes | Manage application instances |
+| Cloud | AWS | Infrastructure and deployment |
+| Monitoring | Prometheus + Grafana | Monitor system health and performance |
+</div><h4 id="message-8-section-6" class="content-heading">4. High-Level System Architecture</h4><div class="paragraph">
+The system contains the following components:</div><div class="paragraph">1. Users interact with the React signup application.
+2. Requests reach AWS API Gateway and the load balancer.
+3. Requests are forwarded to healthy Node.js application instances.
+4. The backend validates and normalizes the username or email.
+5. Redis is checked for a valid cached availability result.
+6. If there is no valid cache entry, the backend queries CockroachDB.
+7. CockroachDB uses indexes to find matching usernames or emails.
+8. The backend returns the availability result to the frontend.</div><div class="paragraph">For registration, the backend performs an actual database insert with unique constraints. A previous availability check does not reserve the username.
+</div><h4 id="message-8-section-7" class="content-heading">5. Database Design</h4><div class="paragraph">
+We use CockroachDB because it supports distributed SQL, transactional operations, replication, and globally enforced unique constraints.
+</div><h5 id="message-8-section-8" class="content-heading">Users Table</h5><div class="paragraph">
+| Field | Type | Description |
+|---|---|---|
+| user_id | UUID | Unique account identifier |
+| username | STRING | User's normalized username |
+| email | STRING | User's normalized email |
+| password_hash | STRING | Securely hashed password |
+| created_at | TIMESTAMP | Account creation time |</div><div class="paragraph">Example SQL:
+</div><div class="code-wrap"><div class="code-head"><span>sql</span><button type="button" class="copy">Copy</button></div><pre><code>CREATE TABLE users (
+    user_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    username STRING NOT NULL,
+
+    email STRING NOT NULL,
+
+    password_hash STRING NOT NULL,
+
+    created_at TIMESTAMPTZ DEFAULT now(),
+
+    CONSTRAINT unique_username UNIQUE (username),
+
+    CONSTRAINT unique_email UNIQUE (email)
+);</code></pre></div><div class="paragraph">
+The unique constraints create indexes that support efficient lookups and prevent duplicate values.
+</div><h5 id="message-8-section-9" class="content-heading">Username and Email Normalization</h5><div class="paragraph">
+Before checking or storing an identifier, the backend normalizes it.</div><div class="paragraph">For usernames, we use a consistent case-insensitive policy.</div><div class="paragraph">Example:</div><div class="paragraph">- Rohit123
+- rohit123
+- ROHIT123</div><div class="paragraph">These should be treated as the same username if the platform uses case-insensitive usernames.</div><div class="paragraph">For email addresses, we trim whitespace and normalize the domain and apply a clearly defined account identity policy. We do not blindly remove dots or plus-addressing because email providers handle these differently.</div><div class="paragraph">The same normalized value must be used for checking, registration, and database uniqueness.
+</div><h4 id="message-8-section-10" class="content-heading">6. Distributed Database and Scalability</h4><div class="paragraph">
+A single database server cannot efficiently handle the storage and traffic requirements of 10 billion accounts.</div><div class="paragraph">We use CockroachDB's distributed architecture.</div><div class="paragraph">It automatically distributes database data across multiple nodes using ranges.</div><div class="paragraph">Each range can have replicas on different nodes.</div><div class="paragraph">Benefits:</div><div class="paragraph">- Data is distributed across database nodes.
+- Database operations can be processed in parallel.
+- Replicas provide fault tolerance.
+- The cluster can expand by adding nodes.
+- Unique constraints are maintained through transactional database operations.</div><div class="paragraph">We do not manually route usernames to independent databases. CockroachDB manages the distributed data placement and global uniqueness.</div><div class="paragraph">For very large deployments, we will benchmark index distribution, storage capacity, transaction latency, and database node utilization.
+</div><h4 id="message-8-section-11" class="content-heading">7. Redis Caching</h4><div class="paragraph">
+Redis reduces repeated database queries for frequently checked usernames and emails.
+</div><h5 id="message-8-section-12" class="content-heading">Example</h5><div class="paragraph">
+A user checks <code>rohit123</code>.</div><div class="paragraph">First request:</div><div class="paragraph">1. Backend checks Redis.
+2. Redis returns a cache miss.
+3. Backend queries CockroachDB.
+4. Database returns the result.
+5. Backend temporarily caches the result in Redis.</div><div class="paragraph">Next request:</div><div class="paragraph">1. Backend checks Redis.
+2. Redis returns a valid cached result.
+3. Backend returns the cached availability response.</div><div class="paragraph">We use short cache expiration periods and invalidate relevant cache entries after successful registration.</div><div class="paragraph">Important: Cached results are only temporary availability information. They are never used to guarantee uniqueness.</div><div class="paragraph">If Redis fails, the backend bypasses the cache and queries CockroachDB directly.
+</div><h4 id="message-8-section-13" class="content-heading">8. API Design</h4><div class="paragraph">
+We provide two main APIs.
+</div><h5 id="message-8-section-14" class="content-heading">API 1: Check Username Availability</h5><div class="paragraph">
+Endpoint:
+</div><div class="code-wrap"><div class="code-head"><span>http</span><button type="button" class="copy">Copy</button></div><pre><code>GET /api/v1/usernames/:username/availability</code></pre></div><div class="paragraph">
+Example:
+</div><div class="code-wrap"><div class="code-head"><span>http</span><button type="button" class="copy">Copy</button></div><pre><code>GET /api/v1/usernames/rohit123/availability</code></pre></div><div class="paragraph">
+Available response:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "username": "rohit123",
+  "available": true
+}</code></pre></div><div class="paragraph">
+Already registered response:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "username": "rohit123",
+  "available": false
+}</code></pre></div><h5 id="message-8-section-15" class="content-heading">API 2: Check Email Availability</h5><div class="paragraph">
+Endpoint:
+</div><div class="code-wrap"><div class="code-head"><span>http</span><button type="button" class="copy">Copy</button></div><pre><code>GET /api/v1/emails/availability?email=rohit@gmail.com</code></pre></div><div class="paragraph">
+Response:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "email": "rohit@gmail.com",
+  "available": true
+}</code></pre></div><h5 id="message-8-section-16" class="content-heading">API 3: User Registration</h5><div class="paragraph">
+Endpoint:
+</div><div class="code-wrap"><div class="code-head"><span>http</span><button type="button" class="copy">Copy</button></div><pre><code>POST /api/v1/signup</code></pre></div><div class="paragraph">
+Request:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "username": "rohit123",
+  "email": "rohit@gmail.com",
+  "password": "[REDACTED: example password]"
+}</code></pre></div><div class="paragraph">
+Successful response:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "success": true,
+  "message": "Account created successfully"
+}</code></pre></div><div class="paragraph">
+Duplicate username response:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "success": false,
+  "message": "Username already taken"
+}</code></pre></div><div class="paragraph">
+HTTP status: 409 Conflict.
+</div><h4 id="message-8-section-17" class="content-heading">9. Username Availability Request Flow</h4><div class="paragraph">
+1. User enters a username in the signup form.
+2. React sends a request to the availability API.
+3. API Gateway receives the request.
+4. Load balancer forwards it to a healthy backend server.
+5. Node.js validates and normalizes the username.
+6. Backend checks Redis for a valid cached result.
+7. If a cache miss occurs, the backend queries CockroachDB using the username index.
+8. Database returns whether the username exists.
+9. Backend updates the cache with a short expiration.
+10. Frontend displays the availability result.</div><div class="paragraph">This process avoids full database scans and uses indexed lookups.
+</div><h4 id="message-8-section-18" class="content-heading">10. Concurrency Handling</h4><div class="paragraph">
+One of the most important requirements is preventing two users from registering the same username simultaneously.
+</div><h5 id="message-8-section-19" class="content-heading">Example</h5><div class="paragraph">
+Two users attempt to register <code>rohit123</code> at the same time.</div><div class="paragraph">Both users might initially receive:
+</div><div class="code-wrap"><div class="code-head"><span>json</span><button type="button" class="copy">Copy</button></div><pre><code>{
+  "available": true
+}</code></pre></div><div class="paragraph">
+However, both then submit the registration request.</div><div class="paragraph">The backend attempts to insert the account into CockroachDB.</div><div class="paragraph">The database unique constraint ensures:</div><div class="paragraph">- The first successful transaction creates the account.
+- The second transaction receives a uniqueness violation.
+- The backend returns HTTP 409 Conflict.</div><div class="paragraph">Only one account can own the username.</div><div class="paragraph">The same protection applies to email addresses.</div><div class="paragraph">We rely on atomic database constraints rather than application-level checks or Redis locks.
+</div><h4 id="message-8-section-20" class="content-heading">11. Failure Handling</h4><div class="paragraph">
+| Failure | Handling |
+|---|---|
+| Redis unavailable | Bypass cache and query database |
+| Backend instance crashes | Load balancer routes requests to healthy instances |
+| Database node crashes | Database replicas and quorum-based failover |
+| Duplicate signup | Unique constraint rejects duplicate |
+| Network timeout | Return controlled error and support safe retries |
+| Stale cache | Database remains the final authority |
+| Database unavailable | Return service error instead of claiming registration succeeded |</div><div class="paragraph">For signup retries, we can support idempotency keys so repeated requests do not create duplicate accounts or confusing responses.
+</div><h4 id="message-8-section-21" class="content-heading">12. Performance and Optimization</h4><div class="paragraph">
+To support high request volumes, we use the following optimizations:
+</div><h5 id="message-8-section-22" class="content-heading">Database Indexing</h5><div class="paragraph">
+Unique indexes allow the database to find usernames and emails without scanning the entire account table.
+</div><h5 id="message-8-section-23" class="content-heading">Redis Caching</h5><div class="paragraph">
+Frequently requested availability results can be served without repeatedly querying the database.
+</div><h5 id="message-8-section-24" class="content-heading">Horizontal Scaling</h5><div class="paragraph">
+Multiple backend instances handle requests concurrently.
+</div><h5 id="message-8-section-25" class="content-heading">Connection Pooling</h5><div class="paragraph">
+Database connections are reused to reduce connection overhead.
+</div><h5 id="message-8-section-26" class="content-heading">Load Balancing</h5><div class="paragraph">
+Traffic is distributed across healthy application instances.
+</div><h5 id="message-8-section-27" class="content-heading">Monitoring</h5><div class="paragraph">
+Prometheus and Grafana monitor:</div><div class="paragraph">- API response latency.
+- Request throughput.
+- Redis cache hit rate.
+- Database query latency.
+- Database node health.
+- Failed registration attempts.
+- Error rates.</div><div class="paragraph">We will define measurable performance targets, such as a p99 availability-check latency below 100 milliseconds under the intended load, and validate them using realistic load testing.
+</div><h4 id="message-8-section-28" class="content-heading">13. Security</h4><div class="paragraph">
+Security is important because the system handles account identifiers and passwords.</div><div class="paragraph">We implement:</div><div class="paragraph">- HTTPS for encrypted communication.
+- Argon2id for password hashing.
+- Input validation and sanitization.
+- Rate limiting to prevent automated abuse.
+- Protection against SQL injection through parameterized queries.
+- Restricted database access.
+- Secure credential and secret management.
+- Monitoring for suspicious signup activity.</div><div class="paragraph">We should also consider username and email enumeration risks. Public availability endpoints can expose whether an account exists, so abuse protection and appropriate privacy controls are necessary.
+</div><h4 id="message-8-section-29" class="content-heading">14. Trade-offs and Design Decisions</h4><h5 id="message-8-section-30" class="content-heading">Why CockroachDB?</h5><div class="paragraph">
+It supports distributed SQL, transactional consistency, replication, and unique constraints across distributed data.
+</div><h5 id="message-8-section-31" class="content-heading">Why Redis?</h5><div class="paragraph">
+It reduces repeated database queries and improves response times for frequently checked identifiers.
+</div><h5 id="message-8-section-32" class="content-heading">Why not use MongoDB?</h5><div class="paragraph">
+MongoDB is suitable for many application workloads, but our central challenge requires globally enforced uniqueness and distributed transactional guarantees. CockroachDB provides these capabilities directly.
+</div><h5 id="message-8-section-33" class="content-heading">Why not use Bloom Filters in the initial design?</h5><div class="paragraph">
+Bloom Filters are useful for reducing unnecessary database lookups at very large scales, but they can return false positives and require reliable maintenance.</div><div class="paragraph">Our initial design uses indexed database lookups and Redis caching. Bloom Filters can be introduced later if load testing demonstrates that they provide a meaningful performance benefit.
+</div><h5 id="message-8-section-34" class="content-heading">Why not rely on Redis for uniqueness?</h5><div class="paragraph">
+Redis caching can become outdated. The permanent database must enforce username and email uniqueness atomically.
+</div><h4 id="message-8-section-35" class="content-heading">15. Future Improvements</h4><div class="paragraph">
+- Introduce Bloom Filters if database lookup traffic requires additional optimization.
+- Optimize multi-region database placement to reduce network latency.
+- Introduce advanced abuse detection and bot prevention.
+- Perform capacity planning and automated load testing.
+- Improve cache strategies based on actual request patterns.
+- Introduce additional database nodes as account volume grows.
+</div><h4 id="message-8-section-36" class="content-heading">16. Conclusion</h4><div class="paragraph">
+The proposed system uses a distributed architecture to handle large-scale username and email availability checks.</div><div class="paragraph">CockroachDB provides permanent account storage and transactional uniqueness. Redis reduces repeated database queries. Node.js application instances handle requests, while load balancing and database replication improve scalability and reliability.</div><div class="paragraph">Most importantly, the database unique constraints guarantee that two users cannot successfully register the same normalized username or email, even when registration requests arrive simultaneously.</div><div class="paragraph">The design separates fast availability checking from authoritative registration, allowing the system to remain scalable without sacrificing data correctness.
+</div><h4 id="message-8-section-37" class="content-heading">Final architecture decisions</h4><div class="paragraph">
+Before submitting, keep these five points clear:</div><div class="paragraph">1. <strong>CockroachDB is the source of truth</strong>, not Redis.
+2. <strong>Unique database constraints prevent duplicates</strong>, not frontend checks.
+3. <strong>Availability checking is not a reservation.</strong>
+4. <strong>Database distribution and replication support scale and reliability.</strong>
+5. <strong>The 10-billion-account and latency targets must be validated through capacity planning and load testing</strong>, not just claimed because we selected these technologies.
+</div><h4 id="message-8-section-38" class="content-heading">Next step</h4><div class="paragraph">
+I recommend that we create three professional architecture diagrams for the submission:</div><div class="paragraph">- Complete system architecture.
+- Username availability request flow.
+- Simultaneous signup and duplicate prevention flow.</div><div class="paragraph">These diagrams will make your GitHub design document much stronger and will help you explain the solution in the virtual meeting.</div></div></details></article><article id="message-9" class="message user" data-number="9"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 09 · Copyedited prompt</span></div><h2>Plan the Markdown submission</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">I plan to create <code>10-billion-accounts-design.md</code> with these sections:</div><div class="paragraph">1. Problem Statement
+2. Understanding the Requirements
+3. Functional Requirements
+4. Non-Functional Requirements
+5. Proposed System Architecture
+6. Database Design and Sharding
+7. Bloom Filter and Redis
+8. API Design
+9. Signup and Username Check Flow
+10. Concurrency Handling
+11. Failure Handling
+12. Scalability and Performance
+13. Security
+14. Trade-offs and Future Improvements</div><div class="paragraph">Is this suitable for submission? Should I create a Markdown file or a PDF? Should the sections be in separate files? Please explain.</div></div></details></article><article id="message-10" class="message assistant" data-number="10"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 10 · Original response text</span></div><h2>Repository and document structure</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Yes! Your submission should be a <strong>professional Markdown (<code>.md</code>) design document inside a GitHub repository</strong>.</div><div class="paragraph">The company specifically says:</div><div class="paragraph">&gt; Deliverable: A design document in Markdown inside a GitHub repo.</div><div class="paragraph">So, my recommendation is to submit <strong>one complete <code>.md</code> file</strong>, not 14 separate files and not only a PDF.</div><div class="paragraph">Let's understand each format.
+</div><h3 id="message-10-section-1" class="content-heading">1. Which file format should you use?</h3><div class="paragraph">
+<strong>Markdown (.md)</strong>
+Required – best choice
+Main submission document</div><div class="paragraph">GitHub automatically displays Markdown files with headings, tables, code snippets, links and images.</div><div class="paragraph"><strong>PDF (.pdf)</strong>
+Optional
+Additional presentation copy</div><div class="paragraph">Useful for sharing a fixed-layout version, but it does not replace the requested Markdown source.</div><div class="paragraph"><strong>Separate Markdown files</strong>
+Not necessary
+Optional organization</div><div class="paragraph">You can split sections into multiple files, but one complete document is easier for the reviewer to read.
+</div><h3 id="message-10-section-2" class="content-heading">2. How should your GitHub repository look?</h3><div class="paragraph">
+Create a repository named:</div><div class="paragraph"><code>10-billion-accounts-system-design</code></div><div class="paragraph">Recommended structure:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>10-billion-accounts-system-design/
+│
+├── README.md
+│
+├── 10-billion-accounts-design.md
+│
+├── diagrams/
+│   ├── system-architecture.png
+│   ├── signup-flow.png
+│   └── concurrency-handling.png
+│
+└── references/
+    └── technology-references.md</code></pre></div><div class="paragraph">
+<strong>What goes in each file?</strong></div><div class="paragraph">| File | Purpose |
+|---|---|
+| README.md | Short project introduction and link to the main document |
+| 10-billion-accounts-design.md | All 14 sections of your solution |
+| system-architecture.png | Complete system architecture |
+| signup-flow.png | Username availability process |
+| concurrency-handling.png | How duplicate registration is prevented |
+| technology-references.md | Official technology documentation links |
+</div><h3 id="message-10-section-3" class="content-heading">3. What should each of the 14 sections contain?</h3><div class="paragraph">
+This is the most important part of your submission.</div><div class="paragraph">| No. | Section | What to explain |
+|---|---|---|
+| 1 | Problem Statement | What problem are we solving? |
+| 2 | Understanding Requirements | What does the company expect? |
+| 3 | Functional Requirements | What features should the system provide? |
+| 4 | Non-Functional Requirements | Speed, reliability, scalability and consistency |
+| 5 | System Architecture | Architecture diagram and component responsibilities |
+| 6 | Database Design and Sharding | Tables, indexes, data distribution and storage |
+| 7 | Bloom Filter and Redis | Fast existence checks and caching strategy |
+| 8 | API Design | API endpoints, requests and responses |
+| 9 | Signup and Username Check Flow | Step-by-step request processing |
+| 10 | Concurrency Handling | Prevent duplicate usernames during simultaneous registration |
+| 11 | Failure Handling | What happens if Redis, servers or database nodes fail? |
+| 12 | Scalability and Performance | How the system handles 10 billion accounts and heavy traffic |
+| 13 | Security | Password protection, input validation and abuse prevention |
+| 14 | Trade-offs and Future Improvements | Why we selected these technologies and what can improve |
+</div><h4 id="message-10-section-4" class="content-heading">4. How to write the Markdown document</h4><div class="paragraph">
+For example, your file <code>10-billion-accounts-design.md</code> will contain:
+</div><div class="code-wrap"><div class="code-head"><span>markdown</span><button type="button" class="copy">Copy</button></div><pre><code># 10 Billion Accounts – Signup Name Check
+
+## 1. Problem Statement
+
+Explain the actual problem.
+
+## 2. Understanding the Requirements
+
+Explain the four major challenges.
+
+## 3. Functional Requirements
+
+- Check username availability.
+- Check email availability.
+- Register new users.
+- Prevent duplicate accounts.
+
+## 4. Non-Functional Requirements
+
+- Low latency.
+- High availability.
+- Scalability.
+- Data consistency.
+
+## 5. Proposed System Architecture
+
+Add architecture diagram here.
+
+## 6. Database Design and Sharding
+
+Explain database schema, indexes and distribution.
+
+## 7. Bloom Filter and Redis
+
+Explain caching and fast lookup strategy.
+
+## 8. API Design
+
+Add API endpoints and JSON examples.
+
+## 9. Signup and Username Check Flow
+
+Add request flow diagram.
+
+## 10. Concurrency Handling
+
+Explain unique constraints and simultaneous requests.
+
+## 11. Failure Handling
+
+Explain recovery strategies.
+
+## 12. Scalability and Performance
+
+Explain horizontal scaling and performance targets.
+
+## 13. Security
+
+Explain authentication and data protection.
+
+## 14. Trade-offs and Future Improvements
+
+Explain design decisions and improvements.</code></pre></div><h3 id="message-10-section-5" class="content-heading">5. How to create it using VS Code</h3><div class="paragraph">
+1. Open VS Code.
+2. Create a new folder named <code>10-billion-accounts-system-design</code>.
+3. Create a new file named <code>10-billion-accounts-design.md</code>.
+4. Write your complete solution inside it.
+5. Press <code>Ctrl + Shift + V</code> to preview Markdown.
+6. Check headings, tables, code and diagrams.
+7. Initialize Git and push the folder to GitHub.</div><div class="paragraph">Git commands:
+</div><div class="code-wrap"><div class="code-head"><span>bash</span><button type="button" class="copy">Copy</button></div><pre><code>git init
+git add .
+git commit -m "Add system design solution"
+git branch -M main
+git remote add origin YOUR_GITHUB_REPOSITORY_URL
+git push -u origin main</code></pre></div><h3 id="message-10-section-6" class="content-heading">6. My final recommendation</h3><div class="paragraph">
+<strong>Final submission</strong></div><div class="paragraph"><strong>Required:</strong> <code>10-billion-accounts-design.md</code></div><div class="paragraph"><strong>Recommended additional files:</strong> <code>README.md</code> and three architecture diagrams.</div><div class="paragraph"><strong>Optional:</strong> Export the Markdown document to PDF if you want an additional presentation copy.</div><div class="paragraph">One important thing before you submit: our earlier proposed architecture needs one clear design decision. If we use CockroachDB's automatic distribution, explain that its own range partitioning handles database distribution; don't claim that we are independently manually sharding the same records unless we actually design that additional routing layer. Also, Section 7 should explain Bloom Filter as an optional optimization or give a concrete reason for including it.</div><div class="paragraph"><strong>My suggestion:</strong> Let's create the final Markdown document section by section, with proper diagrams, technical explanations, realistic assumptions and references. That will be much stronger than simply copying an AI-generated solution into GitHub.</div></div></details></article><article id="message-11" class="message user" data-number="11"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 11 · Copyedited prompt</span></div><h2>Request Gemini frontend prompt</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">I understand. I want to build the frontend first using React.js. Please give me a detailed prompt for Gemini that covers the complete frontend, uses demo data initially, and includes a proper file structure.</div></div></details></article><article id="message-12" class="message assistant" data-number="12"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 12 · Original response text</span></div><h2>Complete React frontend build prompt</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">For this challenge, I recommend building a <strong>professional Username &amp; Email Availability Checker Dashboard</strong> using React.js.</div><div class="paragraph">The frontend should demonstrate how a real user interacts with the system: signup, username availability checking, email checking, validation, loading states, duplicate username errors and successful registration.</div><div class="paragraph">Since we are building the backend later, Gemini should use realistic demo data and mock API services for now.</div><div class="paragraph">Below is a detailed prompt you can copy directly into Gemini.
+</div><h3 id="message-12-section-1" class="content-heading">1. Complete frontend development prompt for Gemini</h3><div class="paragraph">
+Ready to copy
+React.js frontend only
+</div><h3 id="message-12-section-2" class="content-heading">Project: 10 Billion Accounts – Signup Name Check System</h3><div class="paragraph">
+Act as a senior frontend developer and UI/UX designer.</div><div class="paragraph">Build a complete, professional, responsive React.js frontend for a large-scale Username and Email Availability Checking System.</div><div class="paragraph">IMPORTANT:
+This is the frontend phase only. Do not build the backend, database, Redis, CockroachDB, or actual distributed infrastructure yet.</div><div class="paragraph">Use realistic demo data and mock API services to simulate backend responses.</div><div class="paragraph">The frontend should demonstrate how a production-level signup system would work and how users interact with username and email availability checking.</div><div class="paragraph">The application must be functional, not just a static UI design.</div><div class="paragraph">---
+</div><h3 id="message-12-section-3" class="content-heading">1. TECH STACK</h3><div class="paragraph">
+Use the following technologies:</div><div class="paragraph">- React.js with Vite
+- JavaScript (ES6+)
+- React Hooks
+- React Router DOM
+- Tailwind CSS
+- Lucide React for icons
+- Axios for API service structure (mock services for now)
+- React Hot Toast or Sonner for notifications</div><div class="paragraph">Do not use TypeScript.</div><div class="paragraph">Do not use Next.js.</div><div class="paragraph">Do not create a backend.</div><div class="paragraph">Use local demo data and mock API functions.</div><div class="paragraph">---
+</div><h3 id="message-12-section-4" class="content-heading">2. APPLICATION OBJECTIVE</h3><div class="paragraph">
+Build a modern signup interface where users can:</div><div class="paragraph">1. Enter their username.
+2. Check whether their username is already registered.
+3. Enter their email address.
+4. Check whether their email is already registered.
+5. See real-time availability feedback.
+6. Receive appropriate validation messages.
+7. Create an account using demo registration functionality.
+8. Experience loading states and simulated network delays.
+9. See success and duplicate registration messages.</div><div class="paragraph">The interface should visually communicate that this is a high-scale account registration system designed for a platform supporting billions of accounts.</div><div class="paragraph">Do not display fake real-time production statistics. Any dashboard numbers must be clearly marked as demo or simulated data.</div><div class="paragraph">---
+</div><h3 id="message-12-section-5" class="content-heading">3. DESIGN AND UI/UX REQUIREMENTS</h3><div class="paragraph">
+Create a premium, professional SaaS-style interface.</div><div class="paragraph">Design inspiration:
+- Stripe Dashboard
+- Linear
+- Vercel
+- Modern authentication platforms</div><div class="paragraph">Design style:</div><div class="paragraph">- Clean and minimal UI.
+- Professional typography.
+- White or very light grey backgrounds.
+- Dark navy or charcoal text.
+- Blue or indigo primary accent.
+- Green for available.
+- Red for already taken.
+- Orange for warnings.
+- Subtle shadows.
+- Rounded cards.
+- Clean borders.
+- Smooth hover effects.
+- Consistent spacing.
+- Responsive design.</div><div class="paragraph">Use Lucide icons.</div><div class="paragraph">Avoid:
+- Overly colorful gradients.
+- Excessive animations.
+- Unnecessary decorative elements.
+- Huge headings.
+- Crowded layouts.</div><div class="paragraph">The design must be professional enough to demonstrate in a technical interview.</div><div class="paragraph">---
+</div><h3 id="message-12-section-6" class="content-heading">4. APPLICATION PAGES</h3><div class="paragraph">
+Create the following pages.
+</div><h4 id="message-12-section-7" class="content-heading">PAGE 1: Landing Page / Signup Interface</h4><div class="paragraph">
+Route: <code>/</code></div><div class="paragraph">This is the main application page.</div><div class="paragraph">Create a professional two-column layout.</div><div class="paragraph">LEFT SECTION:</div><div class="paragraph">Display the product identity.</div><div class="paragraph">Product name:</div><div class="paragraph">"AccountCheck"</div><div class="paragraph">Tagline:</div><div class="paragraph">"Smart username and email availability checking."</div><div class="paragraph">Description:</div><div class="paragraph">"Check account identifiers instantly and experience a reliable signup workflow designed for large-scale platforms."</div><div class="paragraph">Add three feature highlights:</div><div class="paragraph">1. Fast Availability Checking
+2. Duplicate Registration Protection
+3. Secure Account Creation</div><div class="paragraph">Add a small architecture-inspired illustration or clean abstract visual.</div><div class="paragraph">RIGHT SECTION:</div><div class="paragraph">Create a signup card.</div><div class="paragraph">Card title:</div><div class="paragraph">"Create your account"</div><div class="paragraph">Subtitle:</div><div class="paragraph">"Check your details and get started."</div><div class="paragraph">Input fields:</div><div class="paragraph">1. Full Name
+2. Username
+3. Email Address
+4. Password
+5. Confirm Password</div><div class="paragraph">Username field:</div><div class="paragraph">- Placeholder: "Enter username"
+- Add a check availability indicator.
+- Display a loading spinner while checking.
+- Display green check icon when available.
+- Display red cross icon when already taken.
+- Show helpful validation messages.</div><div class="paragraph">Email field:</div><div class="paragraph">- Placeholder: "Enter email address"
+- Include the same availability functionality.
+- Validate email format.
+- Show available or already registered status.</div><div class="paragraph">Password field:</div><div class="paragraph">- Show/hide password functionality.
+- Password strength indicator.
+- Minimum 8 characters.
+- Display password requirements.</div><div class="paragraph">Confirm password:</div><div class="paragraph">- Check whether passwords match.
+- Show an error if they don't match.</div><div class="paragraph">Add a primary button:</div><div class="paragraph">"Create Account"</div><div class="paragraph">Add a small footer:</div><div class="paragraph">"By creating an account, you agree to our Terms and Privacy Policy."</div><div class="paragraph">Also include:</div><div class="paragraph">"Already have an account? Sign in"</div><div class="paragraph">The sign-in link can open a simple demo sign-in page.</div><div class="paragraph">---
+</div><h3 id="message-12-section-8" class="content-heading">5. USERNAME AVAILABILITY FUNCTIONALITY</h3><div class="paragraph">
+This is the most important frontend feature.</div><div class="paragraph">Implement realistic username availability checking.</div><div class="paragraph">When a user enters a username:</div><div class="paragraph">1. Wait until the user stops typing for approximately 500 milliseconds.
+2. Validate username format.
+3. Simulate an API request.
+4. Show a loading state.
+5. Return the demo availability result.
+6. Display the result below the input field.</div><div class="paragraph">Username rules:</div><div class="paragraph">- Minimum 3 characters.
+- Maximum 30 characters.
+- Only letters, numbers and underscores.
+- No spaces.
+- Case-insensitive uniqueness.</div><div class="paragraph">Create mock data with these taken usernames:</div><div class="paragraph">[
+  "admin",
+  "rohit123",
+  "john_doe",
+  "testuser",
+  "developer",
+  "support",
+  "official"
+]</div><div class="paragraph">Available username examples:</div><div class="paragraph">[
+  "rohit_dev",
+  "react_master",
+  "coding_rohit",
+  "newdeveloper"
+]</div><div class="paragraph">Display the following states:</div><div class="paragraph">STATE 1: Initial</div><div class="paragraph">"Choose a unique username."</div><div class="paragraph">STATE 2: Invalid</div><div class="paragraph">"Username must contain 3–30 characters and only letters, numbers or underscores."</div><div class="paragraph">STATE 3: Checking</div><div class="paragraph">"Checking username availability..."</div><div class="paragraph">STATE 4: Available</div><div class="paragraph">Green indicator:</div><div class="paragraph">"Username is available!"</div><div class="paragraph">STATE 5: Taken</div><div class="paragraph">Red indicator:</div><div class="paragraph">"This username is already taken. Try another one."</div><div class="paragraph">STATE 6: Network error</div><div class="paragraph">"Unable to check availability. Please try again."</div><div class="paragraph">Important implementation details:</div><div class="paragraph">- Use debounce to prevent an API request on every keystroke.
+- Cancel or ignore outdated requests.
+- Do not show old results for a newly entered username.
+- Use separate loading and availability states.
+- Do not allow registration until username availability has been successfully confirmed.
+- Remember that frontend availability is only a demo. The real backend must verify uniqueness again during registration.</div><div class="paragraph">---
+</div><h3 id="message-12-section-9" class="content-heading">6. EMAIL AVAILABILITY FUNCTIONALITY</h3><div class="paragraph">
+Implement similar functionality for email checking.</div><div class="paragraph">Demo registered emails:</div><div class="paragraph">[
+  "rohit@gmail.com",
+  "admin@gmail.com",
+  "john@example.com",
+  "testuser@gmail.com"
+]</div><div class="paragraph">Email validation:</div><div class="paragraph">- Must contain a valid email structure.
+- Must include an @ symbol.
+- Must have a valid domain structure.
+- Trim unnecessary spaces.
+- Apply consistent case-insensitive account matching for this demo.</div><div class="paragraph">Display states:</div><div class="paragraph">- Enter a valid email.
+- Checking email availability...
+- Email is available.
+- Email is already registered.
+- Unable to check email.</div><div class="paragraph">Use debounce and simulated API requests.</div><div class="paragraph">---
+</div><h3 id="message-12-section-10" class="content-heading">7. DEMO API SERVICE IMPLEMENTATION</h3><div class="paragraph">
+Create a separate service layer.</div><div class="paragraph">Do not write all mock logic inside React components.</div><div class="paragraph">Create these mock API functions:</div><div class="paragraph"><code>checkUsernameAvailability(username)</code></div><div class="paragraph"><code>checkEmailAvailability(email)</code></div><div class="paragraph"><code>registerUser(userData)</code></div><div class="paragraph"><code>loginUser(credentials)</code></div><div class="paragraph">Simulate network latency between approximately 500 and 1200 milliseconds.</div><div class="paragraph">Example username response:</div><div class="paragraph">{
+  "success": true,
+  "username": "rohit_dev",
+  "available": true,
+  "message": "Username is available"
+}</div><div class="paragraph">Example duplicate response:</div><div class="paragraph">{
+  "success": true,
+  "username": "rohit123",
+  "available": false,
+  "message": "Username is already taken"
+}</div><div class="paragraph">Registration success:</div><div class="paragraph">{
+  "success": true,
+  "message": "Account created successfully",
+  "user": {
+    "id": "USR-1001",
+    "username": "rohit_dev",
+    "email": "rohit@gmail.com"
+  }
+}</div><div class="paragraph">Registration failure:</div><div class="paragraph">{
+  "success": false,
+  "message": "Username is already taken"
+}</div><div class="paragraph">Simulate a small number of network errors to demonstrate error handling, but make the normal experience reliable.</div><div class="paragraph">IMPORTANT:</div><div class="paragraph">Use the service functions through a centralized API service structure so that mock functions can later be replaced by actual Axios backend requests without rewriting the UI.</div><div class="paragraph">---
+</div><h3 id="message-12-section-11" class="content-heading">8. REGISTRATION FUNCTIONALITY</h3><div class="paragraph">
+When the user clicks Create Account:</div><div class="paragraph">Perform frontend validation.</div><div class="paragraph">Check:</div><div class="paragraph">- Full name is entered.
+- Username is valid and available.
+- Email is valid and available.
+- Password meets requirements.
+- Confirm password matches.</div><div class="paragraph">Show a submit loading state:</div><div class="paragraph">"Creating your account..."</div><div class="paragraph">Call the mock registration service.</div><div class="paragraph">The registration service must check username and email uniqueness again against its demo data at registration time.</div><div class="paragraph">This is important because two users could have checked the same username before either completed registration.</div><div class="paragraph">If successful:</div><div class="paragraph">- Show success toast.
+- Show a success screen or modal.
+- Display the registered username.
+- Display the registered email.
+- Provide a button to go to the dashboard.</div><div class="paragraph">If username or email is already taken:</div><div class="paragraph">- Show an appropriate error.
+- Keep the user's entered details.
+- Allow the user to try again.</div><div class="paragraph">Do not store plain-text passwords in localStorage.</div><div class="paragraph">For this demo, store only non-sensitive user display information.</div><div class="paragraph">---
+</div><h3 id="message-12-section-12" class="content-heading">9. PAGE 2: DEMO DASHBOARD</h3><div class="paragraph">
+Route: <code>/dashboard</code></div><div class="paragraph">After successful demo registration, display a professional dashboard.</div><div class="paragraph">Dashboard header:</div><div class="paragraph">"AccountCheck Dashboard"</div><div class="paragraph">Welcome message:</div><div class="paragraph">"Welcome, [username]"</div><div class="paragraph">Create four statistics cards using clearly labeled simulated data:</div><div class="paragraph">1. Total Demo Accounts: 10,000
+2. Username Checks: 25,480
+3. Email Checks: 18,920
+4. Successful Registrations: 7,250</div><div class="paragraph">Clearly show:</div><div class="paragraph">"Simulated demonstration metrics – not live production statistics."</div><div class="paragraph">Add a section:</div><div class="paragraph">"Recent Availability Checks"</div><div class="paragraph">Create a table:</div><div class="paragraph">| Username | Status | Time |
+| rohit_dev | Available | Just now |
+| admin | Taken | 1 min ago |
+| john_doe | Taken | 2 min ago |
+| coding_rohit | Available | 5 min ago |</div><div class="paragraph">Use green and red status badges.</div><div class="paragraph">Add a section:</div><div class="paragraph">"System Overview"</div><div class="paragraph">Display:</div><div class="paragraph">- Availability checking: Demo operational
+- Registration service: Demo operational
+- Cache simulation: Demo mode</div><div class="paragraph">Do not suggest that these metrics represent a real distributed infrastructure.</div><div class="paragraph">---
+</div><h3 id="message-12-section-13" class="content-heading">10. PAGE 3: LOGIN PAGE</h3><div class="paragraph">
+Route: <code>/login</code></div><div class="paragraph">Create a simple professional login page.</div><div class="paragraph">Fields:</div><div class="paragraph">- Email or username
+- Password</div><div class="paragraph">Buttons:</div><div class="paragraph">- Sign In
+- Back to Signup</div><div class="paragraph">Use mock login functionality.</div><div class="paragraph">Validate credentials against users registered during the demo session.</div><div class="paragraph">Show appropriate success and failure messages.</div><div class="paragraph">---
+</div><h3 id="message-12-section-14" class="content-heading">11. PAGE 4: SYSTEM INFORMATION PAGE</h3><div class="paragraph">
+Route: <code>/system-info</code></div><div class="paragraph">Create a simple educational page explaining how the proposed system works.</div><div class="paragraph">Display these architecture components:</div><div class="paragraph">1. React Frontend
+2. API Gateway
+3. Node.js Backend
+4. Redis Cache
+5. CockroachDB
+6. Distributed Database Replication</div><div class="paragraph">For each component, add:</div><div class="paragraph">- Component name.
+- Simple explanation.
+- Responsibility.</div><div class="paragraph">Add an architecture flow:</div><div class="paragraph">User → API Gateway → Node.js → Redis → CockroachDB.</div><div class="paragraph">Explain that registration uses a database-enforced unique constraint.</div><div class="paragraph">IMPORTANT:</div><div class="paragraph">Clearly label this as the proposed architecture, not a live implementation. Do not claim that the React demo actually connects to Redis or CockroachDB.</div><div class="paragraph">---
+</div><h3 id="message-12-section-15" class="content-heading">12. COMPONENT ARCHITECTURE</h3><div class="paragraph">
+Create reusable React components.</div><div class="paragraph">Components should include:</div><div class="paragraph">- Navbar
+- Footer
+- SignupForm
+- InputField
+- UsernameChecker
+- EmailChecker
+- PasswordInput
+- PasswordStrength
+- AvailabilityStatus
+- LoadingSpinner
+- SuccessModal
+- ErrorMessage
+- DashboardStats
+- RecentChecksTable
+- SystemArchitecture
+- ProtectedRoute</div><div class="paragraph">Use React functional components and hooks.</div><div class="paragraph">Keep components small and maintainable.</div><div class="paragraph">---
+</div><h3 id="message-12-section-16" class="content-heading">13. PROJECT FILE STRUCTURE</h3><div class="paragraph">
+Use this exact structure or a logically equivalent clean structure.</div><div class="paragraph">account-check/
+│
+├── public/
+│   └── favicon.svg
+│
+├── src/
+│   │
+│   ├── assets/
+│   │   └── images/
+│   │
+│   ├── components/
+│   │   ├── common/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── Footer.jsx
+│   │   │   ├── InputField.jsx
+│   │   │   ├── LoadingSpinner.jsx
+│   │   │   ├── AvailabilityStatus.jsx
+│   │   │   └── SuccessModal.jsx
+│   │   │
+│   │   ├── signup/
+│   │   │   ├── SignupForm.jsx
+│   │   │   ├── UsernameChecker.jsx
+│   │   │   ├── EmailChecker.jsx
+│   │   │   ├── PasswordInput.jsx
+│   │   │   └── PasswordStrength.jsx
+│   │   │
+│   │   └── dashboard/
+│   │       ├── DashboardStats.jsx
+│   │       └── RecentChecksTable.jsx
+│   │
+│   ├── pages/
+│   │   ├── SignupPage.jsx
+│   │   ├── LoginPage.jsx
+│   │   ├── DashboardPage.jsx
+│   │   └── SystemInfoPage.jsx
+│   │
+│   ├── services/
+│   │   ├── mockApi.js
+│   │   └── api.js
+│   │
+│   ├── hooks/
+│   │   ├── useDebounce.js
+│   │   └── useAvailabilityCheck.js
+│   │
+│   ├── utils/
+│   │   ├── validators.js
+│   │   └── constants.js
+│   │
+│   ├── routes/
+│   │   └── AppRoutes.jsx
+│   │
+│   ├── styles/
+│   │   └── index.css
+│   │
+│   ├── App.jsx
+│   └── main.jsx
+│
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md</div><div class="paragraph">---
+</div><h3 id="message-12-section-17" class="content-heading">14. RESPONSIVE DESIGN</h3><div class="paragraph">
+The entire application must work on:</div><div class="paragraph">- Desktop
+- Laptop
+- Tablet
+- Mobile</div><div class="paragraph">Desktop:</div><div class="paragraph">- Two-column signup layout.
+- Signup form on the right.
+- Product information on the left.</div><div class="paragraph">Mobile:</div><div class="paragraph">- Single-column layout.
+- Signup form should be easy to use.
+- Proper input spacing.
+- No horizontal scrolling.</div><div class="paragraph">Dashboard:</div><div class="paragraph">- Responsive statistic cards.
+- Responsive tables.
+- Mobile-friendly navigation.</div><div class="paragraph">---
+</div><h3 id="message-12-section-18" class="content-heading">15. FUNCTIONAL REQUIREMENTS</h3><div class="paragraph">
+Make sure all features work.</div><div class="paragraph">- Navigation between all pages.
+- Username availability checking.
+- Email availability checking.
+- Debounced requests.
+- Loading indicators.
+- Validation messages.
+- Password show/hide.
+- Password strength indicator.
+- Confirm password validation.
+- Demo account registration.
+- Duplicate username prevention in the mock service.
+- Duplicate email prevention in the mock service.
+- Login using demo-registered accounts.
+- Dashboard after registration/login.
+- Logout.
+- Toast notifications.
+- Error handling.
+- Responsive layout.</div><div class="paragraph">Use appropriate React state management.</div><div class="paragraph">Use localStorage only for non-sensitive demo session and display data. Never save plaintext passwords.</div><div class="paragraph">Make mock API data persistent only as necessary for a working demo, and clearly explain that this is not secure production authentication.</div><div class="paragraph">---
+</div><h3 id="message-12-section-19" class="content-heading">16. CODE QUALITY REQUIREMENTS</h3><div class="paragraph">
+- Write complete working code.
+- Use proper component separation.
+- Use reusable components.
+- Avoid unnecessary code duplication.
+- Use meaningful variable and function names.
+- Handle loading, success, empty and error states.
+- Avoid unnecessary dependencies.
+- Ensure imports and file paths are correct.
+- Do not leave incomplete functions.
+- Do not use pseudocode.
+- Do not skip files.
+- Do not provide only UI screenshots.
+- Make the application runnable.</div><div class="paragraph">---
+</div><h3 id="message-12-section-20" class="content-heading">17. FINAL OUTPUT INSTRUCTIONS</h3><div class="paragraph">
+Before finishing:</div><div class="paragraph">1. Provide the complete project file structure.
+2. Generate all necessary files.
+3. Provide complete source code for every file.
+4. Provide exact installation commands.
+5. Provide the command to run the application.
+6. Explain the main components and mock API logic.
+7. Explain how to test each feature.
+8. Ensure the application runs without compilation errors.</div><div class="paragraph">Installation commands should include:</div><div class="paragraph">npm install
+npm install react-router-dom lucide-react axios react-hot-toast</div><div class="paragraph">Start command:</div><div class="paragraph">npm run dev</div><div class="paragraph">The final result should be a polished, complete and functional React frontend suitable for demonstrating a large-scale username and email availability checking system.</div><div class="paragraph">Prioritize functional correctness, clean code, professional UI and realistic signup behavior over unnecessary visual effects.
+</div><h3 id="message-12-section-21" class="content-heading">2. What your frontend should look like</h3><div class="paragraph">
+These are the main screens I want you to aim for.</div><div class="paragraph"><strong>1. Signup page</strong></div><div class="paragraph">Username and email availability checking.</div><div class="paragraph"><strong>2. Dashboard</strong></div><div class="paragraph">Simulated account and availability statistics.</div><div class="paragraph"><strong>3. Login page</strong></div><div class="paragraph">Demo authentication.</div><div class="paragraph"><strong>4. System information</strong></div><div class="paragraph">Explanation of the proposed architecture.
+</div><h3 id="message-12-section-22" class="content-heading">3. How to start your React project</h3><div class="paragraph">
+Open your VS Code terminal:
+</div><div class="code-wrap"><div class="code-head"><span>bash</span><button type="button" class="copy">Copy</button></div><pre><code>npm create vite@latest account-check -- --template react
+cd account-check
+npm install
+npm install react-router-dom lucide-react axios react-hot-toast
+npm install tailwindcss @tailwindcss/vite
+npm run dev</code></pre></div><div class="paragraph">
+Tell Gemini to generate files according to the project structure in the prompt.
+</div><h3 id="message-12-section-23" class="content-heading">4. Important things to verify after Gemini generates the frontend</h3><div class="paragraph">
+Before moving to backend development, test these scenarios:</div><div class="paragraph">| Test | Expected result |
+|---|---|
+| Enter <code>rohit123</code> | Already taken |
+| Enter <code>rohit_dev</code> | Available |
+| Enter <code>ab</code> | Validation error |
+| Enter <code>admin</code> | Already taken |
+| Enter invalid email | Validation error |
+| Enter <code>rohit@gmail.com</code> | Already registered |
+| Enter a new email | Available |
+| Enter different passwords | Password mismatch |
+| Register with valid details | Success |
+| Try registering same username again | Rejected |</div><div class="paragraph"><strong>One important architectural decision:</strong> Keep all mock API logic in <code>services/mockApi.js</code>. Later, when we build the Node.js backend, we can replace the mock service with real API calls without rewriting the signup UI.</div><div class="paragraph">My recommendation is to finish the signup page and its username/email checking behavior first, then complete the dashboard and other pages. This keeps the most important part of the challenge working correctly.</div></div></details></article><article id="message-13" class="message user" data-number="13"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 13 · Copyedited prompt</span></div><h2>Frontend ready with demo data</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">The frontend is complete with demo data. What should I do next?</div></div></details></article><article id="message-14" class="message assistant" data-number="14"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 14 · Original response text</span></div><h2>Backend development roadmap</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Great! Now that your <strong>React frontend is complete with demo data</strong>, the next step is to replace the demo logic with a real backend.</div><div class="paragraph">For your <strong>10 Billion Accounts – Signup Name Check</strong> challenge, don't start with Redis or advanced scaling immediately. First, make the complete signup flow work correctly with a real database. Then add concurrency handling, caching, and scalability.
+</div><h4 id="message-14-section-1" class="content-heading">Next development roadmap</h4><div class="paragraph">
+1. <strong>Build the Node.js + Express backend</strong></div><div class="paragraph">   Create API routes for username availability, email availability, signup, and login.</div><div class="paragraph">2. <strong>Connect the database</strong></div><div class="paragraph">   Start with CockroachDB (PostgreSQL-compatible). Create the accounts table and unique indexes.</div><div class="paragraph">3. <strong>Connect React to the backend</strong></div><div class="paragraph">   Replace mock API functions with real Axios requests. Test signup, login, and availability checks.</div><div class="paragraph">4. <strong>Implement concurrency protection</strong></div><div class="paragraph">   Make the database enforce username and email uniqueness, even when two people register simultaneously.</div><div class="paragraph">5. <strong>Add Redis caching</strong></div><div class="paragraph">   Cache availability-check results with a short TTL. The database remains the final source of truth.</div><div class="paragraph">6. <strong>Testing and scalability</strong></div><div class="paragraph">   Test duplicate registrations, simultaneous requests, API failures, response times, and load handling.</div><div class="paragraph">7. <strong>Documentation and GitHub</strong></div><div class="paragraph">   Add architecture diagrams, API documentation, setup instructions, design decisions, and test results.
+</div><h4 id="message-14-section-2" class="content-heading">Step 1: Create your backend</h4><div class="paragraph">
+Use this stack:</div><div class="paragraph">| Technology | Purpose |
+|---|---|
+| Node.js | Backend runtime |
+| Express.js | REST API |
+| CockroachDB | Permanent account storage |
+| Prisma ORM | Database queries |
+| bcrypt | Password hashing |
+| JWT | Login authentication |
+| Redis | Add later for caching |
+| Postman | API testing |
+</div><h5 id="message-14-section-3" class="content-heading">Backend folder structure</h5><div class="paragraph">
+Create a separate <code>backend</code> folder inside your project:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>account-check/
+├── frontend/             # Your existing React app
+└── backend/
+    ├── src/
+    │   ├── config/
+    │   │   └── database.js
+    │   ├── controllers/
+    │   │   ├── authController.js
+    │   │   └── availabilityController.js
+    │   ├── routes/
+    │   │   ├── authRoutes.js
+    │   │   └── availabilityRoutes.js
+    │   ├── middleware/
+    │   │   └── authMiddleware.js
+    │   ├── services/
+    │   │   └── accountService.js
+    │   ├── utils/
+    │   │   └── validators.js
+    │   └── server.js
+    ├── prisma/
+    │   └── schema.prisma
+    ├── .env
+    ├── .gitignore
+    └── package.json</code></pre></div><h5 id="message-14-section-4" class="content-heading">Step 2: Build these APIs first</h5><div class="paragraph">
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | <code>/api/availability/username/:username</code> | Check username |
+| GET | <code>/api/availability/email/:email</code> | Check email |
+| POST | <code>/api/auth/register</code> | Register account |
+| POST | <code>/api/auth/login</code> | Login account |
+| GET | <code>/api/auth/me</code> | Get logged-in user |
+</div><h5 id="message-14-section-5" class="content-heading">Step 3: Important database design</h5><div class="paragraph">
+Your accounts table should initially contain:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>accounts
+-------------------------
+id
+full_name
+username
+normalized_username
+email
+normalized_email
+password_hash
+created_at</code></pre></div><div class="paragraph">
+Add unique database constraints on <code>normalized_username</code> and <code>normalized_email</code>.</div><div class="paragraph"><strong>Important:</strong> Even if your availability API says a username is available, two users could attempt to register it simultaneously. The database must allow only one insert. The other request should receive HTTP <code>409 Conflict</code>.
+</div><h5 id="message-14-section-6" class="content-heading">My recommendation</h5><div class="paragraph">
+Build in this order:</div><div class="paragraph">1. Backend setup and database connection.
+2. Create account schema and unique constraints.
+3. Username and email availability APIs.
+4. Signup API with password hashing.
+5. Login API with JWT.
+6. Connect React frontend.
+7. Test simultaneous registrations.
+8. Add Redis and performance testing.</div><div class="paragraph"><strong>Don't add Redis yet.</strong> First make the database-backed system correct. Then Redis becomes an optimization rather than a dependency for correctness.
+</div><h4 id="message-14-section-7" class="content-heading">Let's start with the backend.</h4><div class="paragraph">
+I can guide you file by file, explaining what each file does and why we need it. First, are you planning to use <strong>CockroachDB directly</strong>, as proposed in your system design?</div></div></details></article><article id="message-15" class="message user" data-number="15"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 15 · Copyedited prompt</span></div><h2>Request step-by-step Codex prompts</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">I have built the frontend using Gemini. Now I want to develop the backend in VS Code using Codex. Please explain what we need to build first, give me the full development roadmap, and then provide one implementation prompt at a time.</div></div></details></article><article id="message-16" class="message assistant" data-number="16"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 16 · Original response text</span></div><h2>Step 1 — Inspect the frontend</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Perfect. We will build the <strong>complete backend for your existing React frontend using Codex inside VS Code</strong>, one step at a time.</div><div class="paragraph">I will give you the full development roadmap first, then only the first prompt. After Codex completes each step, share its result with me. I will review it and give you the next prompt.
+</div><h3 id="message-16-section-1" class="content-heading">1. What we are going to build</h3><div class="paragraph">
+Your project will become a working full-stack application.</div><div class="paragraph">Already completed</div><div class="paragraph"><strong>React.js Frontend</strong>
+Signup · Login · Dashboard · System Info · Demo data</div><div class="paragraph">We build next</div><div class="paragraph"><strong>Node.js + Express Backend</strong>
+REST APIs · Authentication · Validation · Business logic</div><div class="paragraph"><strong>CockroachDB Database</strong>
+Accounts · Unique constraints · Distributed storage</div><div class="paragraph"><strong>Redis Cache</strong>
+Fast username and email availability lookups</div><div class="paragraph"><strong>Testing and Scalability</strong>
+Concurrency · Load testing · Failure handling · Documentation
+</div><h4 id="message-16-section-2" class="content-heading">2. Complete development steps</h4><div class="paragraph">
+| Step | What we build | Main outcome |
+|---|---|---|
+| 1 | Inspect existing frontend | Understand existing code and integration points |
+| 2 | Backend setup | Node.js, Express, dependencies and folder structure |
+| 3 | Database setup | CockroachDB connection and account schema |
+| 4 | Username API | Real username availability check |
+| 5 | Email API | Real email availability check |
+| 6 | Signup API | Account registration and password hashing |
+| 7 | Login API | JWT authentication |
+| 8 | Frontend integration | Remove demo API logic and connect real APIs |
+| 9 | Concurrency handling | Prevent duplicate registrations |
+| 10 | Redis integration | Cache availability results |
+| 11 | Security and error handling | Rate limiting, validation and failure handling |
+| 12 | Testing | Postman, simultaneous requests and load testing |
+| 13 | Final documentation | Architecture diagrams and GitHub submission |</div><div class="paragraph">We will use <strong>Node.js, Express, Prisma, CockroachDB, Redis, JWT and Postman</strong>.
+</div><h3 id="message-16-section-3" class="content-heading">3. Step 1 — Inspect your existing frontend</h3><div class="paragraph">
+Before writing backend code, Codex must understand your existing React project.</div><div class="paragraph">Why? Because we don't want Codex to create a completely different frontend or break the pages you have already built.</div><div class="paragraph">Open your complete project folder in VS Code.</div><div class="paragraph">Then open Codex and paste this first prompt:
+</div><h3 id="message-16-section-4" class="content-heading">Step 1: Analyse My Existing React Frontend Before Backend Development</h3><div class="paragraph">
+I have already completed the frontend of a project called <strong>AccountCheck – 10 Billion Accounts (Signup Name Check)</strong> using React.js.</div><div class="paragraph">The frontend currently uses demo data and mock API functions. Now I want to build a real backend using Node.js and Express.js.</div><div class="paragraph">Before making any changes, carefully inspect my existing project.
+</div><h4 id="message-16-section-5" class="content-heading">Your tasks</h4><div class="paragraph">
+1. Identify the existing frontend folder structure.
+2. Inspect the React components, pages, routes, hooks, services and utility files.
+3. Identify all features currently using demo data or mock API functions.
+4. Find how username availability checking currently works.
+5. Find how email availability checking currently works.
+6. Understand the existing signup and login forms.
+7. Identify how the dashboard obtains its demo statistics and recent activity.
+8. Identify the existing API service functions that will need to be replaced with real backend requests.
+9. Check the installed dependencies and existing project configuration.
+10. Identify any frontend issues that could affect backend integration.
+</div><h4 id="message-16-section-6" class="content-heading">Target backend technology</h4><div class="paragraph">
+- Node.js
+- Express.js
+- JavaScript (ES modules)
+- CockroachDB
+- Prisma ORM
+- Redis (to be integrated later)
+- JWT authentication
+- bcrypt password hashing
+- Axios for frontend API requests
+- Postman for API testing
+</div><h4 id="message-16-section-7" class="content-heading">Important instructions</h4><div class="paragraph">
+- Do not modify or delete any existing frontend files.
+- Do not recreate the frontend.
+- Do not install packages yet.
+- Do not create backend files yet.
+- Do not replace demo data yet.
+- Do not assume a file exists without checking it.
+- Preserve the existing frontend design and functionality.
+</div><h4 id="message-16-section-8" class="content-heading">Expected output</h4><div class="paragraph">
+Give me:</div><div class="paragraph">1. Current project folder structure.
+2. Explanation of how the existing frontend works.
+3. List of mock API functions that need backend replacements.
+4. List of required backend API endpoints.
+5. Recommended backend folder structure.
+6. Any frontend changes that will eventually be required.
+7. Potential integration problems.</div><div class="paragraph">At the end, recommend the exact next implementation step.</div><div class="paragraph"><strong>For now, analyse only. Do not write or modify code.</strong>
+</div><h4 id="message-16-section-9" class="content-heading">4. What you should do now</h4><div class="paragraph">
+1. Open your existing AccountCheck project in VS Code.
+2. Open Codex.
+3. Paste the Step 1 prompt.
+4. Wait for Codex to inspect your project.
+5. Share its response with me.</div><div class="paragraph"><strong>Important:</strong> Don't jump directly into Redis, database sharding or advanced architecture. We will build and test each layer properly.</div><div class="paragraph">Once Step 1 is complete, I will give you <strong>Step 2: Build the complete Node.js + Express backend foundation</strong>, with the next exact Codex prompt.</div></div></details></article><article id="message-17" class="message user" data-number="17"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 17 · Copyedited prompt</span></div><h2>Share the Codex response</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><p class="attachment-note">Source note: the accompanying Codex response itself was not included in the supplied archive.</p><div class="paragraph">This is the response I received from Codex.</div></div></details></article><article id="message-18" class="message assistant" data-number="18"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 18 · Original response text</span></div><h2>Step 2 — Define the API contract</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">I reviewed Codex's complete analysis. <strong>Good news: your frontend is well structured, and Codex found the important integration issues before changing anything.</strong></div><div class="paragraph">I agree with its recommendation: define the API contract first, then build the backend foundation.</div><div class="paragraph">There are three important things we must preserve:</div><div class="paragraph">1. Your existing React frontend should not be recreated or damaged.
+2. The backend must use normalized username and email fields with database-level unique constraints.
+3. Login, signup, dashboard and session restoration must all work with real backend authentication—not just React state or local demo data.</div><div class="paragraph">One adjustment to our plan: we'll use <strong>Prisma + CockroachDB</strong> for persistent storage, and add Redis only after the database-backed functionality works.
+</div><h4 id="message-18-section-1" class="content-heading">Step 2 — Define the API contract</h4><div class="paragraph">
+Before creating backend files, let's decide exactly how React and Node.js will communicate.</div><div class="paragraph">Paste this prompt into Codex:
+</div><h3 id="message-18-section-2" class="content-heading">Step 2: Define the Complete Backend API Contract</h3><div class="paragraph">
+We are developing AccountCheck – 10 Billion Accounts (Signup Name Check).</div><div class="paragraph">I have an existing React frontend. You already inspected its structure and identified the mock API functions and integration requirements.</div><div class="paragraph">Now I want you to define a complete API contract before implementing the backend.
+</div><h4 id="message-18-section-3" class="content-heading">Technology</h4><div class="paragraph">
+- Backend: Node.js + Express.js
+- Language: JavaScript ES Modules
+- Database: CockroachDB
+- ORM: Prisma
+- Authentication: JWT
+- Password hashing: bcrypt
+- Future caching: Redis
+</div><h4 id="message-18-section-4" class="content-heading">1. Define these API endpoints</h4><h5 id="message-18-section-5" class="content-heading">Availability</h5><div class="paragraph">- GET /api/v1/availability/username?username=rohit_dev
+- GET /api/v1/availability/email?email=rohit@gmail.com
+</div><h5 id="message-18-section-6" class="content-heading">Authentication</h5><div class="paragraph">- POST /api/v1/auth/register
+- POST /api/v1/auth/login
+- GET /api/v1/auth/me
+- POST /api/v1/auth/logout
+</div><h5 id="message-18-section-7" class="content-heading">Dashboard</h5><div class="paragraph">- GET /api/v1/dashboard
+</div><h4 id="message-18-section-8" class="content-heading">2. Define request and response formats</h4><div class="paragraph">
+For every endpoint, specify:</div><div class="paragraph">- HTTP method
+- URL
+- Query parameters or request body
+- Successful response JSON
+- Error response JSON
+- HTTP status codes
+- Validation rules</div><div class="paragraph">Include realistic examples.
+</div><h4 id="message-18-section-9" class="content-heading">3. Registration rules</h4><div class="paragraph">
+- Username must be normalized consistently.
+- Email must be normalized consistently.
+- Both normalized fields must be unique.
+- Password must be securely hashed.
+- Never return the password or password hash.
+- Handle duplicate username and email with HTTP 409 Conflict.
+- Database uniqueness must protect against simultaneous registrations.
+</div><h4 id="message-18-section-10" class="content-heading">4. Authentication rules</h4><div class="paragraph">
+Choose a consistent JWT authentication strategy.</div><div class="paragraph">Explain:
+- How a token is issued.
+- How the frontend sends authentication credentials.
+- How GET /auth/me restores the user session.
+- How logout works.
+- How protected dashboard requests are authenticated.</div><div class="paragraph">Do not store passwords or sensitive credentials in localStorage.
+</div><h4 id="message-18-section-11" class="content-heading">5. Dashboard rules</h4><div class="paragraph">
+Define which statistics and recent activity data the backend returns.</div><div class="paragraph">Do not invent real statistics. Clearly distinguish actual database statistics from simulated metrics.
+</div><h4 id="message-18-section-12" class="content-heading">6. Frontend compatibility</h4><div class="paragraph">
+Check the existing frontend API service and its expected response formats.</div><div class="paragraph">Explain what changes will be required in:
+- src/services/api.js
+- src/App.jsx
+- src/pages/DashboardPage.jsx
+- src/components/common/ProtectedRoute.jsx
+- Signup and login flow</div><div class="paragraph">Do not modify any existing frontend files.
+</div><h4 id="message-18-section-13" class="content-heading">7. Documentation</h4><div class="paragraph">
+Create a file:</div><div class="paragraph">docs/API_CONTRACT.md</div><div class="paragraph">Include all endpoints, examples, status codes, authentication strategy and frontend integration requirements.
+</div><h4 id="message-18-section-14" class="content-heading">Important instructions</h4><div class="paragraph">
+- Do not implement backend code yet.
+- Do not install packages.
+- Do not modify existing frontend files.
+- Keep the design suitable for a large distributed account system.
+- Keep the contract practical for our current project.</div><div class="paragraph">At the end, summarize the decisions and recommend the next implementation step.
+</div><h4 id="message-18-section-15" class="content-heading">What happens after Step 2?</h4><div class="paragraph">
+Current task: API contract</div><div class="paragraph">Next: Express backend setup, environment configuration, middleware, and Prisma schema.</div><div class="paragraph"><strong>Send me Codex's Step 2 response before proceeding.</strong> I'll review it and then give you the exact Step 3 prompt. We'll avoid building unnecessary features or changing your working frontend.</div></div></details></article><article id="message-19" class="message user" data-number="19"><details open class="turn"><summary><div><div class="meta"><span class="role">Rohit</span><span>Message 19 · Copyedited prompt</span></div><h2>Request the next prompt</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Please give me the next prompt.</div></div></details></article><article id="message-20" class="message assistant" data-number="20"><details open class="turn"><summary><div><div class="meta"><span class="role">ChatGPT</span><span>Message 20 · Original response text</span></div><h2>Step 3 — Build the backend foundation</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="paragraph">Now we move to <strong>Step 3: Build the Node.js + Express backend foundation.</strong></div><div class="paragraph">In this step, Codex will create your backend folder, install dependencies, configure Express, set up Prisma, and prepare the CockroachDB database schema.</div><div class="paragraph">We will not connect Redis yet.
+</div><h4 id="message-20-section-1" class="content-heading">Step 3 — Backend setup and database foundation</h4><div class="paragraph">
+Open Codex in VS Code and paste this prompt:
+</div><h3 id="message-20-section-2" class="content-heading">Step 3: Build AccountCheck Backend Foundation</h3><div class="paragraph">
+We are building AccountCheck – 10 Billion Accounts (Signup Name Check).</div><div class="paragraph">My React frontend is already completed. You have already inspected its structure and defined the API contract.</div><div class="paragraph">Now implement the backend foundation.
+</div><h4 id="message-20-section-3" class="content-heading">1. First inspect existing documentation</h4><div class="paragraph">
+Before coding:
+- Read <code>docs/API_CONTRACT.md</code>.
+- Follow the agreed API response formats and authentication strategy.
+- Check the existing frontend structure.
+- Do not change the API contract without explaining why.
+</div><h4 id="message-20-section-4" class="content-heading">2. Create backend folder</h4><div class="paragraph">
+Create a separate <code>backend</code> folder alongside my existing frontend.</div><div class="paragraph">Use this structure:</div><div class="paragraph">backend/
+├── prisma/
+│   └── schema.prisma
+├── src/
+│   ├── config/
+│   │   └── env.js
+│   ├── controllers/
+│   ├── middleware/
+│   │   ├── errorHandler.js
+│   │   └── notFound.js
+│   ├── routes/
+│   ├── services/
+│   ├── validators/
+│   ├── lib/
+│   │   └── prisma.js
+│   ├── app.js
+│   └── server.js
+├── .env.example
+├── .gitignore
+├── package.json
+└── README.md
+</div><h4 id="message-20-section-5" class="content-heading">3. Initialize backend</h4><div class="paragraph">
+Use:
+- Node.js
+- Express.js
+- JavaScript ES modules</div><div class="paragraph">Install the required initial dependencies:
+- express
+- cors
+- dotenv
+- helmet
+- express-rate-limit
+- @prisma/client
+- bcrypt
+- jsonwebtoken
+- zod</div><div class="paragraph">Install development dependencies:
+- nodemon
+- prisma</div><div class="paragraph">Use compatible package versions and configure the project correctly.
+</div><h4 id="message-20-section-6" class="content-heading">4. Configure Express</h4><div class="paragraph">
+Implement:
+- Express application
+- JSON request parsing
+- CORS configuration for the React development server
+- Helmet security middleware
+- Basic rate limiting
+- Health check endpoint: GET /api/v1/health
+- Not-found middleware
+- Centralized error-handling middleware</div><div class="paragraph">Health check should return a response similar to:</div><div class="paragraph">{
+  "success": true,
+  "message": "AccountCheck API is running"
+}</div><div class="paragraph">Do not claim that the database or Redis is connected when it is not.
+</div><h4 id="message-20-section-7" class="content-heading">5. Configure environment variables</h4><div class="paragraph">
+Create <code>.env.example</code> containing placeholders for:</div><div class="paragraph">PORT
+NODE_ENV
+FRONTEND_URL
+DATABASE_URL
+JWT_SECRET
+JWT_EXPIRES_IN</div><div class="paragraph">Never put real passwords, secrets or database credentials in source code.</div><div class="paragraph">Ensure <code>.env</code> is ignored by Git.</div><div class="paragraph">Validate required environment variables during startup.
+</div><h4 id="message-20-section-8" class="content-heading">6. Configure Prisma and CockroachDB</h4><div class="paragraph">
+Prepare Prisma for CockroachDB.</div><div class="paragraph">Create the initial Account model with:</div><div class="paragraph">- id
+- fullName
+- username
+- normalizedUsername
+- email
+- normalizedEmail
+- passwordHash
+- createdAt
+- updatedAt</div><div class="paragraph">Requirements:
+- Use a suitable primary key.
+- Add unique constraints to normalizedUsername and normalizedEmail.
+- Choose field types compatible with CockroachDB.
+- Add useful indexes where appropriate.
+- Never store plaintext passwords.
+- Explain how the normalization strategy works.</div><div class="paragraph">Do not claim that the database is connected until a valid DATABASE_URL is configured and a connection is successfully tested.</div><div class="paragraph">Check the current Prisma version's CockroachDB configuration requirements. Do not blindly use outdated Prisma examples.
+</div><h4 id="message-20-section-9" class="content-heading">7. Create Prisma client</h4><div class="paragraph">
+Create <code>src/lib/prisma.js</code> with a reusable Prisma client instance.
+</div><h4 id="message-20-section-10" class="content-heading">8. Configure scripts</h4><div class="paragraph">
+Add useful npm scripts:</div><div class="paragraph">- npm run dev
+- npm start
+- npm run prisma:generate
+- npm run prisma:validate</div><div class="paragraph">Add any additional scripts needed for database migrations, with clear instructions.
+</div><h4 id="message-20-section-11" class="content-heading">9. Documentation</h4><div class="paragraph">
+Update <code>backend/README.md</code> with:
+- Prerequisites
+- Installation commands
+- Environment setup
+- Database configuration
+- How to start the backend
+- How to test the health endpoint
+</div><h4 id="message-20-section-12" class="content-heading">10. Testing</h4><div class="paragraph">
+After implementation:
+- Install dependencies.
+- Generate the Prisma client if possible.
+- Validate the Prisma schema.
+- Start the Express server if configuration permits.
+- Test GET /api/v1/health.
+- Report any step that could not be completed because credentials or database access are missing.
+</div><h4 id="message-20-section-13" class="content-heading">Important restrictions</h4><div class="paragraph">
+- Do not modify the existing React frontend.
+- Do not implement registration or login APIs yet.
+- Do not implement Redis yet.
+- Do not add fake database data.
+- Do not hardcode secrets.
+- Do not skip error handling.
+- Do not claim successful database connectivity without testing it.</div><div class="paragraph">At the end, provide:
+1. Files created.
+2. Dependencies installed.
+3. Commands executed.
+4. Tests passed or failed.
+5. Any remaining manual setup required.</div><div class="paragraph">Implement this step completely and explain important decisions.
+</div><h4 id="message-20-section-14" class="content-heading">What you should expect after this step</h4><div class="paragraph">
+Your project should look like:
+</div><div class="code-wrap"><div class="code-head"><span>text</span><button type="button" class="copy">Copy</button></div><pre><code>account-check/
+├── frontend files (existing)
+├── docs/
+│   └── API_CONTRACT.md
+└── backend/
+    ├── prisma/
+    ├── src/
+    ├── package.json
+    └── README.md</code></pre></div><div class="paragraph">
+Step 3: Complete this before moving forward.</div></div></details></article>
+<section id="reference-intro" class="hero" style="margin:36px 0 14px;border-color:#b7c9df"><h2 style="margin:0 0 8px;font-size:23px">Implementation prompt drafts</h2></section><article id="reference-step-4" class="message reference" data-number="21" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 4 — Connect CockroachDB and verify the database</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Inspect the existing backend, API contract, Prisma schema, migration configuration, and environment validation before changing code.
+
+Connect the project to the configured CockroachDB database using Prisma and the appropriate driver adapter. Keep credentials in backend environment variables and provide placeholders only in .env.example. Never print or commit connection strings.
+
+Tasks:
+1. Validate and generate the Prisma client. Inspect the target database and migration state, then apply the intended migration safely.
+2. Verify the accounts table, UUID primary key, normalized username and normalized email unique constraints, and required timestamps.
+3. Implement or verify the database health query. Return a safe service error when the database is unreachable.
+4. Run a small CRUD verification using temporary synthetic accounts in a test database. Verify that normalized duplicate usernames and emails are rejected. Clean up the test records and verify cleanup.
+5. Do not reset the configured database or remove existing accounts.
+
+Deliverables: report the commands, files changed, migration status, indexes verified, test results and remaining manual setup. Do not add Redis or frontend changes in this step.</code></pre></div></div></details></article><article id="reference-step-5" class="message reference" data-number="22" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 5 — Implement username availability API</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Build the username availability endpoint inside the existing Express backend. Follow the documented API contract and existing code organization.
+
+Requirements:
+- GET /api/v1/availability/username?username=rohit_dev
+- Accept a single string; trim and lowercase it. Enforce 3–30 ASCII letters, digits and underscores.
+- Query Prisma using findUnique on normalizedUsername and select only the account id. An existing account is taken; an absent account is available.
+- Return the normalized username and available boolean in the documented JSON response.
+- Return a validation error for malformed inputs and a safe service error for database failures. Never represent a database failure as an available username.
+- Do not fetch every account or store the full username dataset in application memory.
+- Availability is advisory and does not reserve the name.
+
+Add tests for valid available/taken values, normalization, empty and malformed input, missing/multiple query values, and database failure behavior. Keep Redis integration for a later stage. Report the results.</code></pre></div></div></details></article><article id="reference-step-6" class="message reference" data-number="23" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 6 — Implement email availability API</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Implement the email availability endpoint using the same service pattern as username availability.
+
+Requirements:
+- GET /api/v1/availability/email?email=example%40example.com
+- Validate a single email string; trim and lowercase it according to the chosen identity policy, enforce the maximum length of 254 characters, preserve dots and plus-addressing.
+- Use Prisma findUnique on normalizedEmail and select only id.
+- Return the normalized email and available boolean using the existing API envelope.
+- Return 400 for invalid input and safe 503 or other documented errors when dependencies fail.
+- Do not claim mailbox ownership or availability reservation.
+
+Reuse validation and error-handling patterns rather than duplicating unnecessary code. Add tests for available and existing values, case and whitespace normalization, invalid email, and plus/dot handling. Verify that both availability endpoints continue to pass. Report changes without modifying the UI.</code></pre></div></div></details></article><article id="reference-step-7" class="message reference" data-number="24" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 7 — Build account registration and protect uniqueness</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Implement POST /api/v1/auth/register using the existing AccountCheck API contract.
+
+Validate full name, username, email and password using Zod. Normalize username and email on the backend; do not modify password text. Enforce the documented password length and bcrypt byte restriction. Hash passwords using bcrypt with the configured cost factor (default 12). Never store plaintext passwords or return the password hash.
+
+Insert accounts through Prisma and rely on both database unique constraints as the final authority. Do not depend on an availability check to prevent races. Map duplicate identifier errors to 409 Conflict with safe field-specific errors where possible. Retry recognized transient serialization conflicts with bounded attempts; do not retry ordinary duplicate conflicts.
+
+Return 201 with public account fields. Keep login separate. Add tests covering valid registration, invalid body, duplicate username/email, normalized duplicates, password hashing and exclusion of sensitive fields. Include overlapping duplicate requests where the database test environment permits, verify that at most one row owns the identifier, and clean up synthetic fixtures.
+
+Report implemented behavior, tests and limitations. Do not add unrelated features.</code></pre></div></div></details></article><article id="reference-step-8" class="message reference" data-number="25" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 8 — Implement login, JWT and current session</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Implement the authentication flow in the existing backend without weakening registration guarantees.
+
+- POST /api/v1/auth/login: accept a username or email identifier and password. Normalize the identifier, read the stored hash, and compare using bcrypt. Use a generic 401 error on incorrect credentials.
+- Sign a short-lived JWT with validated environment configuration. Verify algorithm, issuer, audience and expiration at protected routes. Set the ac_session cookie as HttpOnly, SameSite=Lax, scoped to /api/v1 and Secure in production.
+- GET /api/v1/auth/me: verify the cookie, retrieve the current account and return public fields only. Handle absent, invalid and expired cookies safely.
+- Apply the documented login rate limit.
+- Do not return token values or password hashes in JSON or store them in frontend localStorage.
+- Keep logout and session cleanup aligned with the contract; if adding logout during the final integration pass, clear the cookie with the matching attributes and document the lack of immediate JWT revocation.
+
+Test correct and incorrect credentials, username/email login, cookie properties, unauthenticated requests, valid session restoration, expiry and safe database failure handling. Report exact test outcomes.</code></pre></div></div></details></article><article id="reference-step-9" class="message reference" data-number="26" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 9 — Connect the React frontend to the real backend</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Inspect the Gemini-generated React + Vite application and preserve its working UI. Replace the mock account and availability operations with the real API through a shared Axios client.
+
+Use VITE_API_BASE_URL and withCredentials: true. Connect username/email checks, registration, login and /auth/me to the documented endpoints. Show validation messages, loading states and API errors clearly. Treat availability indicators as advisory; registration is the final authority.
+
+After successful signup, route to login. After login, restore the authenticated user through /auth/me. On refresh, revalidate the session before rendering protected content. Never expose or persist a JWT in browser storage. Connect logout to the server cookie-clearing route once implemented, and verify authenticated state is cleared.
+
+Keep the dashboard limited to data actually provided by the backend. Do not claim analytics, account totals or saved activity history that the API does not implement. Remove or clearly label simulated functionality. Check desktop/mobile flows, run the frontend production build, and document remaining integration issues. Report changed files and verification results.</code></pre></div></div></details></article><article id="reference-step-10" class="message reference" data-number="27" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 10 — Concurrency, reliability and integration tests</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Build or extend the automated backend test suite against an isolated non-production database. Verify the key assignment requirement using actual constraints, not merely mocked success responses.
+
+Test username and email availability, normalization and invalid input; registration conflicts; password hashing and public response fields; login/session behavior; malformed requests and rate limits; database failure behavior; and retry handling.
+
+For concurrency, issue overlapping requests with:
+- the same normalized username and different emails;
+- the same normalized email and different usernames;
+- both identifiers identical;
+- case/whitespace variations;
+- distinct identifiers that should all succeed.
+
+Assert status outcomes and inspect the database to confirm at most one row owns each conflicting identifier. Use unique temporary prefixes and clean up only those fixtures. Do not run disruptive tests on production records.
+
+Report test counts and failures truthfully, separating real integration tests from mocks. Investigate failed assertions and rerun the relevant tests. Keep bounded concurrency testing distinct from testing capacity at 10 billion records.</code></pre></div></div></details></article><article id="reference-step-11" class="message reference" data-number="28" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 11 — Add optional Redis availability caching</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Integrate Redis as an optional performance optimization. Preserve working CockroachDB lookups and database-enforced uniqueness.
+
+Use the existing Redis client configuration and bounded connection/command behavior. Add cache-aside logic for username and email keys. Store only the normalized availability boolean with a configurable TTL defaulting to 30 seconds. On a cache miss, absent configuration or Redis error, fall back to the authoritative indexed database query.
+
+After a successful account insert, invalidate both relevant cache keys on a best-effort basis. Never allow Redis to authorize registration or replace the unique database constraints. Document stale-cache risks, including the in-flight refill race after invalidation.
+
+Expose Redis availability separately in the health response. A Redis-only outage should not make an otherwise healthy database-backed API unavailable. Add controlled cache/health tests for hit, miss, expiry behavior, invalidation, unavailable Redis and database fallback. If real Redis is unconfigured, explicitly label those tests as mocks; do not report invented Redis latency figures.</code></pre></div></div></details></article><article id="reference-step-12" class="message reference" data-number="29" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 12 — Security review and bounded performance benchmarks</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Review the completed API and frontend before benchmarking. Verify validation, safe errors, exact allowed origins, cookie scope and security attributes, browser-origin protections, environment secret handling, rate limits and logout behavior. Do not claim CORS alone prevents CSRF or that process-local limiting works globally. Document unresolved security gaps and ensure private .env files are excluded from Git.
+
+Use the existing Autocannon runner or a bounded equivalent in an approved test environment. Separate database-only lookups, actual Redis cache hits/misses when available, registrations, login and mixed workloads. Record environment details, requested and completed request rates, connection counts, duration, success/failure counts and p50/p95/p99 latency. Preserve raw outputs if possible. Use uniquely named test fixtures, verify cleanup, and stop on health failure or excessive errors.
+
+Run backend integration tests, cache/health tests, and the frontend production build. Report observed measurements and limitations accurately. Do not equate a short, small-sample benchmark with a 10-billion-row capacity test. If Redis is not configured, mark its performance not measured. Do not increase production load without permission.</code></pre></div></div></details></article><article id="reference-step-13" class="message reference" data-number="30" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 13 — Prepare final design documents and submission</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Prepare a complete, accurate Markdown submission from the existing implementation and measured evidence. Update README.md and the architecture, database-design, scalability-design, security-review, performance-report and API-contract documents.
+
+Include the problem statement and requirements, current architecture and proposed production architecture, point lookups and uniqueness constraints, request and concurrency flows, Redis cache-aside and fallback, security controls, benchmark methodology and results, setup instructions and trade-offs.
+
+Add Mermaid diagrams for availability, registration/concurrency and the production-scale proposal. Clearly distinguish implemented, mocked, measured and proposed functionality. Explain that no 10-billion-account capacity or production-scale traffic has been demonstrated. Do not claim Redis hit/miss performance if only mock tests were run. Preserve the actual test and benchmark counts, and correct discrepancies through evidence rather than guesses.
+
+Review configuration and examples for secrets. Verify that links and commands refer to real files/scripts. Do not invent results or rewrite the application solely to match documentation. Report the final repository structure, checks completed and remaining limitations.</code></pre></div></div></details></article><article id="reference-step-14" class="message reference" data-number="31" style="border-left-color:#8c6d35"><details open class="turn"><summary><div><h2>Step 14 — Deployment and final end-to-end verification</h2></div><span class="chevron" aria-hidden="true">⌄</span></summary><div class="content"><div class="code-wrap"><div class="code-head"><span>Implementation prompt</span><button type="button" class="copy">Copy</button></div><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>Prepare the existing AccountCheck application for deployment without modifying its core architecture.
+
+For the backend, configure the Render service with the correct backend root, install/build/start commands, health check path and server-only environment variables. Verify the target CockroachDB migration state safely. Use HTTPS and the exact frontend origin. Do not expose database, Redis or JWT credentials in client code or logs.
+
+For the frontend, configure the Netlify Vite build, publish dist and set VITE_API_BASE_URL=/api/v1. Check that the same-origin /api proxy targets the actual Render service and precedes the SPA fallback. Verify credential forwarding and cookie behavior rather than assuming deployment works.
+
+Test the accessible health endpoint, available/taken username and email, disposable signup, duplicate rejection, login, protected route refresh and logout. Note any Render cold-start behavior and Redis configuration status. Update documentation with verified URLs and deployment status only after testing. Keep the design challenge and actual capacity limitations explicit.
+
+Review git status and staged changes, exclude secrets and request approval before any commit or push. Report what was verified and what remains untested.</code></pre></div></div></details></article><footer class="footer">End of project planning and implementation prompts.</footer></main></div>
+<button class="back" type="button" aria-label="Back to top">↑ Top</button><script>
+const messages=[...document.querySelectorAll('.message')];
+const menu=[...document.querySelectorAll('.nav-item')];
+const links=[...document.querySelectorAll('.nav-item a')];
+const search=document.getElementById('filter');
+const count=document.getElementById('result');
+document.getElementById('expand').addEventListener('click',()=>messages.forEach(m=>m.querySelector('details').open=true));
+document.getElementById('collapse').addEventListener('click',()=>messages.forEach(m=>m.querySelector('details').open=false));
+document.getElementById('mobile').addEventListener('click',()=>{let s=document.querySelector('.sidebar');let c=s.classList.toggle('closed');document.getElementById('mobile').setAttribute('aria-expanded',String(!c));});
+search.addEventListener('input',()=>{const q=search.value.toLowerCase().trim();let total=0;messages.forEach((m,i)=>{let match=m.textContent.toLowerCase().includes(q);m.classList.toggle('search-hidden',!match);menu[i].hidden=!match;if(match){total++;if(q)m.querySelector('details').open=true;}});count.textContent=total+' of '+messages.length+' entries';});
+links.forEach(a=>a.addEventListener('click',()=>{const target=document.querySelector(a.getAttribute('href'));if(target){target.closest('.message').querySelector('details').open=true;links.forEach(b=>b.classList.remove('current'));a.classList.add('current');}}));
+let pending=false;
+function sync(){let active=messages.find(m=>!m.classList.contains('search-hidden')&&m.getBoundingClientRect().bottom>110);if(active){links.forEach(a=>a.classList.toggle('current',a.getAttribute('href')==='#'+active.id));}pending=false;}
+window.addEventListener('scroll',()=>{if(!pending){pending=true;requestAnimationFrame(sync);}}, {passive:true});sync();
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{const text=b.parentElement.nextElementSibling.textContent;try{await navigator.clipboard.writeText(text);b.textContent='Copied';}catch{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();b.textContent=ok?'Copied':'Select and copy';}setTimeout(()=>b.textContent='Copy',1500);}));
+document.querySelector('.back').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+</script></body></html>

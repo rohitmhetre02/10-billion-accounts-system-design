@@ -194,3 +194,8 @@ Autocannon 9.0.0 was run on local loopback with CockroachDB health checks up and
 - [Performance report](docs/performance-report.md)
 - [Backend setup and commands](backend/README.md)
 - [Frontend setup and behavior](account-check/README.md)
+
+## AI Development History
+
+The [i-history](ai-history/index.html) folder contains the supplied ChatGPT and Gemini project conversation archives and an index. The complete Codex conversation export was not available in the project context; [codex-history.html](ai-history/codex-history.html) records this missing history rather than reconstructing unavailable messages. The archives are for project provenance and do not alter application behavior.
+
